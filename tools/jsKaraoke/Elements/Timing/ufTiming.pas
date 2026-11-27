@@ -1,4 +1,4 @@
-unit ufTiming_Play;
+unit ufTiming;
 {                                                                               |
     Author: Jean SUZINEAU <Jean.Suzineau@wanadoo.fr>                            |
             http://www.mars42.com                                               |
@@ -34,6 +34,8 @@ uses
     upoolTexte,
     upoolTiming,
 
+    uhLecture,
+
     //Pascal_uf_pc_uses_pas_aggregation
 
     uDockable,
@@ -48,9 +50,9 @@ uses
 
 type
 
- { TfTiming_Play }
+ { TfTiming }
 
- TfTiming_Play
+ TfTiming
  =
   class(TForm)
    aMoins: TAction;
@@ -72,7 +74,6 @@ type
     pTop: TPanel;
     Panel4: TPanel;
     Splitter2: TSplitter;
-    tPlay: TTimer;
     tShow: TTimer;
     procedure aMoinsExecute(Sender: TObject);
     procedure aPlusExecute(Sender: TObject);
@@ -88,12 +89,10 @@ type
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure FormShow(Sender: TObject);
-    procedure tPlayTimer(Sender: TObject);
     procedure tShowTimer(Sender: TObject);
   public
     { Déclarations publiques }
     pool: TpoolTexte;
-    EntreeLigneColonne_: Boolean;
     function Execute: Boolean;
   //Rafraichissement
   protected
@@ -105,16 +104,12 @@ type
   //Select
   private
     Select_running: Boolean;
-  //Démarrage
+  //Lecture
   private
-    Start: TDateTime;
-    procedure Take_Start;
+    hLecture: ThLecture;
     procedure lStart_from_Start;
-  //Rendu
-  private
-    slTiming: TslTiming;
-    I: TIterateur_Timing;
-    blPlay, blPlay_old: TblTiming;
+    procedure hLecturePlace( _bl, _blOld: TblTiming);
+    procedure Cas_particulier_420( _bl: TblTiming);
   //Timing modifiable
   private
     procedure _from_cbTiming_modifiable;
@@ -123,61 +118,56 @@ type
     procedure fPlayShow;
   end;
 
-function fTiming_Play: TfTiming_Play;
+function fTiming: TfTiming;
 
 implementation
 
 {$R *.lfm}
 
 var
-   FfTiming_Play: TfTiming_Play;
+   FfTiming: TfTiming;
 
-function fTiming_Play: TfTiming_Play;
+function fTiming: TfTiming;
 begin
-     Clean_Get( Result, FfTiming_Play, TfTiming_Play);
+     Clean_Get( Result, FfTiming, TfTiming);
 end;
 
-{ TfTiming_Play }
+{ TfTiming }
 
-procedure TfTiming_Play.FormCreate(Sender: TObject);
+procedure TfTiming.FormCreate(Sender: TObject);
 begin
      pool:= poolTexte;
      inherited;
-     EntreeLigneColonne_:= False;
      dsb.Classe_dockable:= TdkTexte_display_1;//TdkTexte_display_3;
      dsb.Classe_Elements:= TblTexte;
      dsbTiming.Classe_dockable:= TdkTiming_display;
      dsbTiming.Classe_Elements:= TblTiming;
      //Pascal_uf_pc_initialisation_pas_Aggregation
      Select_running:= False;
-     slTiming:= TslTiming.Create( ClassName+'.slTiming');
-     I:= nil;
-     blPlay:= nil;
-     blPlay_old:= nil;
+     hLecture:= ThLecture.Create;
+     hLecture.OnPlace:= @hLecturePlace;
      fPlay.pOnShow:= @fPlayShow;
 end;
 
-procedure TfTiming_Play.FormDestroy(Sender: TObject);
+procedure TfTiming.FormDestroy(Sender: TObject);
 begin
-     FreeAndNil( I);
-     FreeAndNil( slTiming);
+     FreeAndNil( hLecture);
      inherited;
 end;
 
-procedure TfTiming_Play.dsbSelect(Sender: TObject);
+procedure TfTiming.dsbSelect(Sender: TObject);
 var
    iDockable: Integer;
    dk: TDockable;
-
-   blTiming: TblTiming;
-   function Match( _bl: TblTiming): Boolean;
-   begin
-        Result:= Assigned(_bl) and (_bl.Texte_id = blTexte.id);
-   end;
 begin
-     if not cbTiming_modifiable.Checked then exit;
+     if not cbTiming_modifiable.Checked
+     then
+         exit;
 
-     if Select_running then exit;
+     if Select_running
+     then
+         exit;
+
      try
         Select_running:= True;
         dsb.Get_bl( blTexte);
@@ -185,92 +175,84 @@ begin
         dsb.Center_Index_Visible( dsb.Index);
         iDockable:= dsb.iDockable_from_Index( dsb.Index);
         dsb.Get_Dockable( iDockable, dk);
-        if Assigned( dk) then dk.Do_DockableScrollbox_Selection;
+        if Assigned( dk)
+        then
+            dk.Do_DockableScrollbox_Selection;
 
-             if Match( blPlay    ) then blTiming:= blPlay
-        else if Match( blPlay_old) then blTiming:= blPlay_old
-        else
-            begin
-            blTiming:= poolTiming.Nouveau;
-            blTiming.Texte_id:= blTexte.id;
-            end;
-        blTiming.t:= Now - Start;
-        blTiming.Save_to_database;
+        hLecture.Enregistre( blTexte);
      finally
             Select_running:= False;
             end;
 end;
 
-procedure TfTiming_Play.dsbTimingSelect(Sender: TObject);
+procedure TfTiming.dsbTimingSelect(Sender: TObject);
 var
    bl: TblTiming;
 begin
-     if Select_running then exit;
+     if Select_running
+     then
+         exit;
 
      dsbTiming.Get_bl( bl);
-     if nil = bl then exit;
-     Start:= Now - bl.t;
-end;
+     if nil = bl
+     then
+         exit;
 
-procedure TfTiming_Play.lStart_from_Start;
-begin
-     lStart.Caption:= FormatDateTime( 'hh:nn:ss', Start);
-end;
-
-procedure TfTiming_Play.aPlusExecute(Sender: TObject);
-begin
-     Start:= Start+(1/3600)/24;
+     hLecture.Recale( bl.t);
      lStart_from_Start;
 end;
 
-procedure TfTiming_Play.bFinClick(Sender: TObject);
+procedure TfTiming.lStart_from_Start;
+begin
+     lStart.Caption:= FormatDateTime( 'hh:nn:ss', hLecture.Start);
+end;
+
+procedure TfTiming.aPlusExecute(Sender: TObject);
+begin
+     hLecture.Decale( (1/3600)/24);
+     lStart_from_Start;
+end;
+
+procedure TfTiming.aMoinsExecute(Sender: TObject);
+begin
+     hLecture.Decale( -(1/3600)/24);
+     lStart_from_Start;
+end;
+
+procedure TfTiming.bFinClick(Sender: TObject);
 begin
      dsbTiming.Goto_Dernier;
 end;
 
-procedure TfTiming_Play.bfPlayClick(Sender: TObject);
+procedure TfTiming.bfPlayClick(Sender: TObject);
 begin
      fPlay.Show;
      fPlayShow;
 end;
 
-procedure TfTiming_Play.bPauseClick(Sender: TObject);
+procedure TfTiming.bPauseClick(Sender: TObject);
 begin
-     with tPlay do Enabled:= not Enabled;
-     bPause.Caption
-     :=
-       IfThen( tPlay.Enabled, 'Pause','Continue');
+     hLecture.Pause_Continue;
+     bPause.Caption:= IfThen( hLecture.En_cours, 'Pause', 'Continue');
 end;
 
-procedure TfTiming_Play.aMoinsExecute(Sender: TObject);
+procedure TfTiming.bRecordClick(Sender: TObject);
 begin
-     Start:= Start-(1/3600)/24;
+     hLecture.Enregistrement_Demarre;
      lStart_from_Start;
 end;
 
-procedure TfTiming_Play.Take_Start;
-begin
-     Start:= Now;
-     lStart_from_Start;
-end;
-
-procedure TfTiming_Play.bRecordClick(Sender: TObject);
-begin
-     Take_Start;
-     poolTiming.Vider_table;
-end;
-
-procedure TfTiming_Play.cbSelect(Sender: TObject);
+procedure TfTiming.cbSelect(Sender: TObject);
 begin
      udkTexte_display_1_Field:= cb.Text;
 end;
 
-procedure TfTiming_Play.cbTiming_modifiableChange(Sender: TObject);
+procedure TfTiming.cbTiming_modifiableChange(Sender: TObject);
 begin
      _from_cbTiming_modifiable;
 end;
 
-procedure TfTiming_Play._from_cbTiming_modifiable;
+procedure TfTiming._from_cbTiming_modifiable;
 begin
      udkTiming_display_Modifiable:= cbTiming_modifiable.Checked;
      bRecord.Visible:= udkTiming_display_Modifiable;
@@ -284,80 +266,54 @@ begin
         );
 end;
 
-procedure TfTiming_Play.fPlayShow;
+procedure TfTiming.fPlayShow;
 begin
      Caption:= Format( '%s: fPlay - %d x %d',[ClassName,fPlay.ClientWidth,fPlay.ClientHeight]);
 end;
 
-procedure TfTiming_Play.bPlayClick(Sender: TObject);
+procedure TfTiming.bPlayClick(Sender: TObject);
 begin
-     poolTiming.ToutCharger( slTiming);
-     poolTiming.TrierListe( slTiming);
-     I:= slTiming.Iterateur;
-     tPlay.Enabled:= True;
-     Take_Start;
-     blPlay:= nil;
-     blPlay_old:= nil;
+     hLecture.Demarre;
+     lStart_from_Start;
 end;
 
-procedure TfTiming_Play.tPlayTimer(Sender: TObject);
-  procedure Suivant;
-  begin
-       if I.Continuer
-       then
-           begin
-           blPlay_old:= blPlay;
-           I.not_Suivant( blPlay);
-           end
-       else
-           begin
-           tPlay.Enabled:= False;
-           FreeAndNil( I);
-           blPlay:= nil;
-           end;
-  end;
-  procedure Place;
-  var
-     Texte_Index: Integer;
-     Timing_Index: Integer;
-  begin
-       try
-          Select_running:= True; //pour désactiver TfTiming_Play.dsbSelect(Sender: TObject);
-
-          Texte_Index:= poolTexte.slFiltre.IndexOfObject( blPlay.Texte_bl);
-          dsb.Index:= Texte_Index;
-          fPlay._from( blPlay, blPlay_old);
-
-          if cbAccrocher_Timing.Checked
-          then
-              begin
-              Timing_Index:= poolTiming.slFiltre.IndexOfObject( blPlay);
-              dsbTiming.Index:= Timing_Index;
-              end;
-          if blPlay.Texte_id = 420
-          then
-              begin
-              fPlay.mCyrillique      .Font.Size:= 20;
-              fPlay.mFrancais        .Font.Size:= 20;
-              fPlay.mTranslitteration.Font.Size:= 20;
-              end;
-
-       finally
-              Select_running:= False;
-              end;
-
-       Suivant;
-  end;
+procedure TfTiming.hLecturePlace( _bl, _blOld: TblTiming);
+var
+   Texte_Index : Integer;
+   Timing_Index: Integer;
 begin
-     if nil = blPlay then Suivant;
+     try
+        Select_running:= True; //pour désactiver TfTiming.dsbSelect(Sender: TObject);
 
-     if nil = blPlay then exit;
+        Texte_Index:= poolTexte.slFiltre.IndexOfObject( _bl.Texte_bl);
+        dsb.Index:= Texte_Index;
+        fPlay._from( _bl, _blOld);
 
-     if (Now-Start) >= blPlay.t then Place;
-
+        if cbAccrocher_Timing.Checked
+        then
+            begin
+            Timing_Index:= poolTiming.slFiltre.IndexOfObject( _bl);
+            dsbTiming.Index:= Timing_Index;
+            end;
+        Cas_particulier_420( _bl);
+     finally
+            Select_running:= False;
+            end;
 end;
 
-function TfTiming_Play.Execute: Boolean;
+//Texte non lié à l'audio, à traiter plus tard de façon séparée
+procedure TfTiming.Cas_particulier_420( _bl: TblTiming);
+begin
+     if _bl.Texte_id <> 420
+     then
+         exit;
+
+     fPlay.mCyrillique      .Font.Size:= 20;
+     fPlay.mFrancais        .Font.Size:= 20;
+     fPlay.mTranslitteration.Font.Size:= 20;
+end;
+
+function TfTiming.Execute: Boolean;
 begin
      _from_cbTiming_modifiable;
      pool.ToutCharger;
@@ -368,32 +324,32 @@ begin
      dsbTiming.sl:= poolTiming.slFiltre;
      Result:= True;
 
-     blPlay:= blTiming_from_sl( dsbTiming.sl, 0);
-     fPlay._from( blPlay, nil);
+     hLecture.Initialise( blTiming_from_sl( dsbTiming.sl, 0));
+     fPlay._from( hLecture.blPlay, nil);
 
      Show;
      bfPlay.Click;
 end;
 
-procedure TfTiming_Play._from_pool;
+procedure TfTiming._from_pool;
 begin
      dsb.sl:= pool.slFiltre;
      //dsb.sl:= pool.T;
 end;
 
-procedure TfTiming_Play._from_Texte;
+procedure TfTiming._from_Texte;
 begin
      Champs_Affecte( blTexte,[ ]);//laissé vide pour l'instant
 
      //Pascal_uf_pc_charge_pas_Aggregation
 end;
 
-procedure TfTiming_Play.FormShow(Sender: TObject);
+procedure TfTiming.FormShow(Sender: TObject);
 begin
      tShow.Enabled:= True;
 end;
 
-procedure TfTiming_Play.tShowTimer(Sender: TObject);
+procedure TfTiming.tShowTimer(Sender: TObject);
 begin
      tShow.Enabled:= False;
      _from_pool;
@@ -402,8 +358,7 @@ begin
 end;
 
 initialization
-              Clean_Create ( FfTiming_Play, TfTiming_Play);
+              Clean_Create ( FfTiming, TfTiming);
 finalization
-              Clean_Destroy( FfTiming_Play);
+              Clean_Destroy( FfTiming);
 end.
-

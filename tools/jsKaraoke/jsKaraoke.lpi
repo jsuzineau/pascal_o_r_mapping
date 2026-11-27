@@ -194,13 +194,6 @@
         <ResourceBaseClass Value="Form"/>
       </Unit>
       <Unit>
-        <Filename Value="Elements/Timing/ufTiming_Play.pas"/>
-        <IsPartOfProject Value="True"/>
-        <ComponentName Value="fTiming_Play"/>
-        <HasResources Value="True"/>
-        <ResourceBaseClass Value="Form"/>
-      </Unit>
-      <Unit>
         <Filename Value="Elements/Texte/udkTexte_display_3.pas"/>
         <IsPartOfProject Value="True"/>
         <ComponentName Value="dkTexte_display_3"/>
@@ -213,6 +206,17 @@
         <ComponentName Value="fPlay"/>
         <HasResources Value="True"/>
         <ResourceBaseClass Value="Form"/>
+      </Unit>
+      <Unit>
+        <Filename Value="Elements/Timing/ufTiming.pas"/>
+        <IsPartOfProject Value="True"/>
+        <ComponentName Value="fTiming"/>
+        <HasResources Value="True"/>
+        <ResourceBaseClass Value="Form"/>
+      </Unit>
+      <Unit>
+        <Filename Value="Elements/Timing/uhLecture.pas"/>
+        <IsPartOfProject Value="True"/>
       </Unit>
     </Units>
   </ProjectOptions>

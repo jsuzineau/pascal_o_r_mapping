@@ -1508,6 +1508,7 @@ end;
 procedure TDockableScrollbox.DoOnResize;
 begin
      inherited;
+     if csDesigning in ComponentState then exit;
      Calcul_Capacite;
      if not Setsl_running
      then
