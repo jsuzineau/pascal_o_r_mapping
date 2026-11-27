@@ -69,7 +69,7 @@ object fTiming_Preparation: TfTiming_Preparation
     object cbCalage: TCheckBox
       Left = 527
       Height = 25
-      Hint = 'Coché : pendant la lecture, cliquez sur la forme d''onde à l''endroit que vous entendez au moment du clic (par exemple le début du morceau)'
+      Hint = 'Calage de la latence'#10'1. Placez le curseur exactement sur une attaque nette de la forme d''onde'#10'2. Cochez cette case puis Espace : la lecture démarre 2 s avant l''attaque'#10'3. Appuyez sur C au moment où vous entendez l''attaque'#10'(ou, pendant la lecture, cliquez sur l''onde à l''endroit entendu)'
       Top = 6
       Width = 98
       Caption = 'Caler la latence'
@@ -139,7 +139,7 @@ object fTiming_Preparation: TfTiming_Preparation
       Width = 771
       Align = alTop
       BorderSpacing.Around = 2
-      Caption = 'Molette : défiler   Ctrl+molette : zoom   Clic : placer le curseur   Glisser un tick : le déplacer   Flèches : curseur ±10 ms (Maj : ±100 ms)'
+      Caption = 'Molette : défiler   Ctrl+molette : zoom   Clic : placer le curseur   Glisser un tick : le déplacer   Flèches : curseur ±10 ms (Maj : ±100 ms)   C : calage de la latence'
     end
     object lFichier: TLabel
       Left = 2

@@ -92,6 +92,7 @@ type
     procedure sbOnde_from_cOnde;
   //Correction de latence
   private
+    tReference: Double; //attaque repérée sur l'onde, pour le calage au clavier
     procedure Cale( _t: Double);
     procedure lCorrection_from_Correction;
   //Ticks
@@ -103,8 +104,8 @@ type
     function  Fichier_Configuration: String;
     function  Lit_Dernier_Fichier: String;
     procedure Ecrit_Dernier_Fichier( _NomFichier: String);
-    function  Lit_Correction: Double;
-    procedure Ecrit_Correction( _Correction: Double);
+    function  Lit_Ajustement: Double;
+    procedure Ecrit_Ajustement( _Ajustement: Double);
   end;
 
 function fTiming_Preparation: TfTiming_Preparation;
@@ -133,6 +134,7 @@ begin
      hAudio:= ThAudio.Create;
      Onde:= nil;
      Calcul:= nil;
+     tReference:= 0;
 
      cOnde:= TcOnde.Create( Self);
      cOnde.Parent:= pOnde;
@@ -166,7 +168,7 @@ begin
      cOnde.slTiming:= poolTiming.slFiltre;
      Show;
 
-     hAudio.Correction:= Lit_Correction;
+     hAudio.Ajustement:= Lit_Ajustement;
      lCorrection_from_Correction;
 
      NomFichier:= Lit_Dernier_Fichier;
@@ -236,11 +238,28 @@ begin
 end;
 
 procedure TfTiming_Preparation.Lecture_Bascule;
+var
+   Depuis: Double;
 begin
      if hAudio.En_lecture
      then
-         hAudio.Arrete
-     else if not hAudio.Joue( cOnde.Curseur)
+         begin
+         hAudio.Arrete;
+         exit;
+         end;
+
+     Depuis:= cOnde.Curseur;
+     if cbCalage.Checked
+     then
+         begin
+         //calage au clavier : on démarre 2 s avant l'attaque repérée
+         tReference:= cOnde.Curseur;
+         Depuis:= tReference - 2;
+         if Depuis < 0
+         then
+             Depuis:= 0;
+         end;
+     if not hAudio.Joue( Depuis)
      then
          ShowMessage( hAudio.sError);
 end;
@@ -268,6 +287,7 @@ begin
          cOnde.Curseur:= hAudio.Position;
          cOnde.Suit_Curseur;
          bLecture.Caption:= 'Arrêt (Espace)';
+         lCorrection_from_Correction;
          end
      else
          bLecture.Caption:= 'Lecture (Espace)';
@@ -286,14 +306,20 @@ end;
 procedure TfTiming_Preparation.Cale( _t: Double);
 begin
      hAudio.Cale( _t);
-     Ecrit_Correction( hAudio.Correction);
+     Ecrit_Ajustement( hAudio.Ajustement);
      lCorrection_from_Correction;
      cbCalage.Checked:= False;
 end;
 
 procedure TfTiming_Preparation.lCorrection_from_Correction;
 begin
-     lCorrection.Caption:= Format( 'Latence : %.3f s', [hAudio.Correction]);
+     if hAudio.En_lecture
+     then
+         lCorrection.Caption:= Format( 'Latence : %.3f s (PortAudio %.3f + ajustement %.3f)',
+                                       [hAudio.Correction, hAudio.Latence_PortAudio, hAudio.Ajustement])
+     else
+         lCorrection.Caption:= Format( 'Latence : PortAudio + ajustement %.3f s',
+                                       [hAudio.Ajustement]);
 end;
 
 procedure TfTiming_Preparation.cOndeVue_Change( Sender: TObject);
@@ -374,6 +400,10 @@ begin
          Place_Curseur( cOnde.Curseur - Pas);
        VK_RIGHT:
          Place_Curseur( cOnde.Curseur + Pas);
+       VK_C:
+         if cbCalage.Checked and hAudio.En_lecture
+         then
+             Cale( tReference);
        else
          exit;
        end;
@@ -410,25 +440,25 @@ begin
             end;
 end;
 
-function TfTiming_Preparation.Lit_Correction: Double;
+function TfTiming_Preparation.Lit_Ajustement: Double;
 var
    ini: TIniFile;
 begin
      ini:= TIniFile.Create( Fichier_Configuration);
      try
-        Result:= ini.ReadFloat( 'Preparation', 'Correction_latence', 0);
+        Result:= ini.ReadFloat( 'Preparation', 'Ajustement_latence', 0);
      finally
             FreeAndNil( ini);
             end;
 end;
 
-procedure TfTiming_Preparation.Ecrit_Correction( _Correction: Double);
+procedure TfTiming_Preparation.Ecrit_Ajustement( _Ajustement: Double);
 var
    ini: TIniFile;
 begin
      ini:= TIniFile.Create( Fichier_Configuration);
      try
-        ini.WriteFloat( 'Preparation', 'Correction_latence', _Correction);
+        ini.WriteFloat( 'Preparation', 'Ajustement_latence', _Ajustement);
      finally
             FreeAndNil( ini);
             end;

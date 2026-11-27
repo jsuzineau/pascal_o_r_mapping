@@ -30,7 +30,9 @@ unit uhAudio;
 interface
 
 uses
+    uos,
     uos_flat,
+    uos_portaudio,
  Classes, SysUtils, ctypes;
 
 type
@@ -65,8 +67,11 @@ type
   //Correction de latence
   //uos donne la position décodée, en avance sur le son entendu
   //de la latence de sortie : Position = position décodée - Correction
+  //Correction = latence annoncée par PortAudio + Ajustement (réglé à l'oreille)
   public
-    Correction: Double; //secondes
+    Ajustement: Double; //secondes
+    function  Latence_PortAudio: Double;
+    function  Correction: Double;
     function  Position_decodee: Double;
     procedure Cale( _Position_entendue: Double);
   end;
@@ -77,6 +82,9 @@ implementation
 
 const
      Lecteur= 0; //index du player uos
+     //taille des blocs décodés : la position avance par blocs,
+     //1024 échantillons à 44100 Hz = 23 ms (défaut uos : 8192 = 186 ms)
+     Frames_par_bloc= 1024;
 
 var
    Bibliotheques_chargees: Boolean= False;
@@ -115,7 +123,7 @@ begin
      iEntree:= -1;
      FEn_lecture:= False;
      FPosition:= 0;
-     Correction:= 0;
+     Ajustement:= 0;
 end;
 
 destructor ThAudio.Destroy;
@@ -144,14 +152,14 @@ begin
          sError:= 'uos_CreatePlayer impossible';
          exit;
          end;
-     iEntree:= uos_AddFromFile( Lecteur, PChar( NomFichier));
+     iEntree:= uos_AddFromFile( Lecteur, PChar( NomFichier), -1, -1, Frames_par_bloc);
      if iEntree < 0
      then
          begin
          sError:= 'Ouverture impossible: '+NomFichier;
          exit;
          end;
-     uos_AddIntoDevOut( Lecteur, -1, -1, uos_InputGetSampleRate( Lecteur, iEntree), -1, -1, -1, -1);
+     uos_AddIntoDevOut( Lecteur, -1, -1, uos_InputGetSampleRate( Lecteur, iEntree), -1, -1, Frames_par_bloc, -1);
      uos_InputSetPositionEnable( Lecteur, iEntree, 1);
      uos_InputSeekSeconds      ( Lecteur, iEntree, _Depuis);
      uos_EndProc( Lecteur, @Lecture_Fin);
@@ -208,9 +216,32 @@ begin
          Result:= FPosition; //au démarrage, tant que la latence n'est pas écoulée
 end;
 
+//latence de sortie annoncée par PortAudio pour le flux en cours, 0 si inconnue
+function ThAudio.Latence_PortAudio: Double;
+var
+   Info: PPaStreamInfo;
+begin
+     Result:= 0;
+     if not FEn_lecture
+     then
+         exit;
+     if Length( uosPlayers[Lecteur].StreamOut) = 0
+     then
+         exit;
+     Info:= Pa_GetStreamInfo( uosPlayers[Lecteur].StreamOut[0].Data.HandleSt);
+     if Assigned( Info)
+     then
+         Result:= Info^.outputLatency;
+end;
+
+function ThAudio.Correction: Double;
+begin
+     Result:= Latence_PortAudio + Ajustement;
+end;
+
 procedure ThAudio.Cale( _Position_entendue: Double);
 begin
-     Correction:= Position_decodee - _Position_entendue;
+     Ajustement:= Position_decodee - _Position_entendue - Latence_PortAudio;
 end;
 
 initialization
