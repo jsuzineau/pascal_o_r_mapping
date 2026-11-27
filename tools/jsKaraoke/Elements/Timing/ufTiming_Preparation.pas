@@ -48,8 +48,10 @@ type
   bLecture: TButton;
   bOuvrir: TButton;
   bTick_ici: TButton;
+  cbCalage: TCheckBox;
   dsbTiming: TDockableScrollbox;
   lAide: TLabel;
+  lCorrection: TLabel;
   lFichier: TLabel;
   lPosition: TLabel;
   od: TOpenDialog;
@@ -88,6 +90,10 @@ type
     procedure cOndeClic( _t: Double);
     procedure cOndeVue_Change( Sender: TObject);
     procedure sbOnde_from_cOnde;
+  //Correction de latence
+  private
+    procedure Cale( _t: Double);
+    procedure lCorrection_from_Correction;
   //Ticks
   private
     procedure Modifie_Tick( _bl: TblTiming; _t: Double);
@@ -97,6 +103,8 @@ type
     function  Fichier_Configuration: String;
     function  Lit_Dernier_Fichier: String;
     procedure Ecrit_Dernier_Fichier( _NomFichier: String);
+    function  Lit_Correction: Double;
+    procedure Ecrit_Correction( _Correction: Double);
   end;
 
 function fTiming_Preparation: TfTiming_Preparation;
@@ -157,6 +165,9 @@ begin
      dsbTiming.sl:= poolTiming.slFiltre;
      cOnde.slTiming:= poolTiming.slFiltre;
      Show;
+
+     hAudio.Correction:= Lit_Correction;
+     lCorrection_from_Correction;
 
      NomFichier:= Lit_Dernier_Fichier;
      if FileExists( NomFichier)
@@ -265,7 +276,24 @@ end;
 
 procedure TfTiming_Preparation.cOndeClic( _t: Double);
 begin
-     Place_Curseur( _t);
+     if cbCalage.Checked and hAudio.En_lecture
+     then
+         Cale( _t)
+     else
+         Place_Curseur( _t);
+end;
+
+procedure TfTiming_Preparation.Cale( _t: Double);
+begin
+     hAudio.Cale( _t);
+     Ecrit_Correction( hAudio.Correction);
+     lCorrection_from_Correction;
+     cbCalage.Checked:= False;
+end;
+
+procedure TfTiming_Preparation.lCorrection_from_Correction;
+begin
+     lCorrection.Caption:= Format( 'Latence : %.3f s', [hAudio.Correction]);
 end;
 
 procedure TfTiming_Preparation.cOndeVue_Change( Sender: TObject);
@@ -377,6 +405,30 @@ begin
      ini:= TIniFile.Create( Fichier_Configuration);
      try
         ini.WriteString( 'Preparation', 'Fichier_audio', _NomFichier);
+     finally
+            FreeAndNil( ini);
+            end;
+end;
+
+function TfTiming_Preparation.Lit_Correction: Double;
+var
+   ini: TIniFile;
+begin
+     ini:= TIniFile.Create( Fichier_Configuration);
+     try
+        Result:= ini.ReadFloat( 'Preparation', 'Correction_latence', 0);
+     finally
+            FreeAndNil( ini);
+            end;
+end;
+
+procedure TfTiming_Preparation.Ecrit_Correction( _Correction: Double);
+var
+   ini: TIniFile;
+begin
+     ini:= TIniFile.Create( Fichier_Configuration);
+     try
+        ini.WriteFloat( 'Preparation', 'Correction_latence', _Correction);
      finally
             FreeAndNil( ini);
             end;

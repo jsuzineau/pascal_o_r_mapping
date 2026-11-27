@@ -22,7 +22,7 @@ object fTiming_Preparation: TfTiming_Preparation
     ChildSizing.TopBottomSpacing = 6
     ChildSizing.HorizontalSpacing = 6
     ChildSizing.Layout = cclLeftToRightThenTopToBottom
-    ChildSizing.ControlsPerLine = 6
+    ChildSizing.ControlsPerLine = 8
     ClientHeight = 36
     ClientWidth = 1100
     TabOrder = 0
@@ -66,11 +66,23 @@ object fTiming_Preparation: TfTiming_Preparation
       Layout = tlCenter
       ParentFont = False
     end
-    object lFichier: TLabel
+    object cbCalage: TCheckBox
       Left = 527
       Height = 25
+      Hint = 'Coché : pendant la lecture, cliquez sur la forme d''onde à l''endroit que vous entendez au moment du clic (par exemple le début du morceau)'
       Top = 6
-      Width = 1
+      Width = 98
+      Caption = 'Caler la latence'
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 3
+    end
+    object lCorrection: TLabel
+      Left = 631
+      Height = 25
+      Top = 6
+      Width = 85
+      Caption = 'Latence : 0,000 s'
       Layout = tlCenter
     end
   end
@@ -123,11 +135,20 @@ object fTiming_Preparation: TfTiming_Preparation
     object lAide: TLabel
       Left = 2
       Height = 15
-      Top = 2
+      Top = 5
       Width = 771
       Align = alTop
       BorderSpacing.Around = 2
       Caption = 'Molette : défiler   Ctrl+molette : zoom   Clic : placer le curseur   Glisser un tick : le déplacer   Flèches : curseur ±10 ms (Maj : ±100 ms)'
+    end
+    object lFichier: TLabel
+      Left = 2
+      Height = 1
+      Top = 2
+      Width = 771
+      Align = alTop
+      BorderSpacing.Around = 2
+      Layout = tlCenter
     end
   end
   object od: TOpenDialog

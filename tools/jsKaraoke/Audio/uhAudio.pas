@@ -62,6 +62,13 @@ type
     procedure Arrete;
     procedure Deplace( _Position: Double);
     function  Position: Double;
+  //Correction de latence
+  //uos donne la position décodée, en avance sur le son entendu
+  //de la latence de sortie : Position = position décodée - Correction
+  public
+    Correction: Double; //secondes
+    function  Position_decodee: Double;
+    procedure Cale( _Position_entendue: Double);
   end;
 
 function uhAudio_Bibliotheques_chargees( out _sError: String): Boolean;
@@ -108,6 +115,7 @@ begin
      iEntree:= -1;
      FEn_lecture:= False;
      FPosition:= 0;
+     Correction:= 0;
 end;
 
 destructor ThAudio.Destroy;
@@ -179,13 +187,30 @@ begin
          uos_InputSeekSeconds( Lecteur, iEntree, _Position);
 end;
 
-function ThAudio.Position: Double;
+function ThAudio.Position_decodee: Double;
 begin
      if FEn_lecture
      then
          Result:= uos_InputPositionSeconds( Lecteur, iEntree)
      else
-         Result:= FPosition;
+         Result:= FPosition + Correction;
+end;
+
+function ThAudio.Position: Double;
+begin
+     if not FEn_lecture
+     then
+         exit( FPosition);
+
+     Result:= Position_decodee - Correction;
+     if Result < FPosition
+     then
+         Result:= FPosition; //au démarrage, tant que la latence n'est pas écoulée
+end;
+
+procedure ThAudio.Cale( _Position_entendue: Double);
+begin
+     Correction:= Position_decodee - _Position_entendue;
 end;
 
 initialization

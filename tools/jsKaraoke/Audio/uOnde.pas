@@ -90,7 +90,8 @@ type
 implementation
 
 const
-     MPG123_MONO= 1;
+     MPG123_MONO  = 1;
+     MPG123_STEREO= 2;
 
 { TOnde }
 
@@ -153,33 +154,58 @@ var
    Erreur: Integer;
    Rate: cardinal;
    Channels, Encoding: Integer;
+  //Le format de sortie doit être fixé avant mpg123_getformat,
+  //après il est verrouillé : on n'accepte que du 16 bits signé.
+  procedure Formats_acceptes;
+  const
+       Rates: array[0..8] of cardinal
+       =
+        (8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000);
+  var
+     i: Integer;
+  begin
+       mpg123_format_none( mh);
+       for i:= Low( Rates) to High( Rates)
+       do
+         mpg123_format( mh, Rates[i], MPG123_MONO or MPG123_STEREO, MPG123_ENC_SIGNED_16);
+  end;
+  function Erreur_si( _Condition: Boolean; _sError: String): Boolean;
+  begin
+       Result:= _Condition;
+       if Result
+       then
+           sError:= _sError;
+  end;
 begin
      Result:= False;
-     if not mp_IsLoaded
+     if Erreur_si( not mp_IsLoaded, 'libmpg123 non chargée')
      then
-         begin
-         sError:= 'libmpg123 non chargée';
          exit;
-         end;
+
      Erreur:= 0;
      mh:= mpg123_new( nil, Erreur);
-     if nil = mh
+     if Erreur_si( nil = mh, 'mpg123_new: erreur '+IntToStr( Erreur))
      then
-         begin
-         sError:= 'mpg123_new: erreur '+IntToStr( Erreur);
          exit;
-         end;
-     if MPG123_OK <> mpg123_open( mh, PChar( NomFichier))
+
+     Formats_acceptes;
+     if Erreur_si( MPG123_OK <> mpg123_open( mh, PChar( NomFichier)),
+                   'Impossible d''ouvrir '+NomFichier)
      then
-         begin
-         sError:= 'Impossible d''ouvrir '+NomFichier;
          exit;
-         end;
-     mpg123_getformat( mh, Rate, Channels, Encoding);
-     //on force une sortie mono 16 bits, mpg123 mixe les canaux
-     mpg123_format_none( mh);
-     mpg123_format( mh, Rate, MPG123_MONO, MPG123_ENC_SIGNED_16);
-     Taille_bloc:= Round( Rate * Onde_Pas);
+
+     if Erreur_si( MPG123_OK <> mpg123_getformat( mh, Rate, Channels, Encoding),
+                   'Format audio illisible: '+NomFichier)
+     then
+         exit;
+
+     if Erreur_si( MPG123_ENC_SIGNED_16 <> Encoding,
+                   'Sortie 16 bits impossible: '+NomFichier)
+     then
+         exit;
+
+     //un bloc = Onde_Pas secondes, tous canaux confondus (échantillons entrelacés)
+     Taille_bloc:= Round( Rate * Onde_Pas) * Channels;
      Result:= Taille_bloc > 0;
 end;
 
