@@ -35,6 +35,7 @@ uses
     uOnde,
     ucOnde,
     uhAudio,
+    ufPlay,
  Classes, SysUtils, Forms, Controls, Graphics, Dialogs, ExtCtrls, StdCtrls,
  LCLType, IniFiles, ucDockableScrollbox;
 
@@ -95,6 +96,13 @@ type
     tReference: Double; //attaque repérée sur l'onde, pour le calage au clavier
     procedure Cale( _t: Double);
     procedure lCorrection_from_Correction;
+  //Sous-titrage : fPlay et la liste suivent le curseur
+  private
+    blCourant: TblTiming;
+    Select_running: Boolean;
+    procedure Suit_Timing;
+    procedure Timing_from_t( _t: Double; out _bl, _blPrecedent: TblTiming);
+    procedure dsbTiming_from_Courant;
   //Ticks
   private
     procedure Modifie_Tick( _bl: TblTiming; _t: Double);
@@ -135,6 +143,8 @@ begin
      Onde:= nil;
      Calcul:= nil;
      tReference:= 0;
+     blCourant:= nil;
+     Select_running:= False;
 
      cOnde:= TcOnde.Create( Self);
      cOnde.Parent:= pOnde;
@@ -262,6 +272,9 @@ begin
      if not hAudio.Joue( Depuis)
      then
          ShowMessage( hAudio.sError);
+     if not fPlay.Visible
+     then
+         fPlay.Show;
 end;
 
 procedure TfTiming_Preparation.Place_Curseur( _t: Double);
@@ -292,6 +305,61 @@ begin
      else
          bLecture.Caption:= 'Lecture (Espace)';
      lPosition_from_Curseur;
+     Suit_Timing;
+end;
+
+//dernier timing dont le tick est atteint, et celui qui le précède
+//(recherche linéaire : la liste peut être désordonnée après un déplacement de tick)
+procedure TfTiming_Preparation.Timing_from_t( _t: Double; out _bl, _blPrecedent: TblTiming);
+var
+   i: Integer;
+   bl: TblTiming;
+begin
+     _bl         := nil;
+     _blPrecedent:= nil;
+     for i:= 0 to poolTiming.slFiltre.Count-1
+     do
+       begin
+       bl:= blTiming_from_sl( poolTiming.slFiltre, i);
+       if (nil = bl) or (bl.t * SecsPerDay > _t)
+       then
+           continue;
+       if (nil = _bl) or (bl.t > _bl.t)
+       then
+           begin
+           _blPrecedent:= _bl;
+           _bl:= bl;
+           end
+       else if (nil = _blPrecedent) or (bl.t > _blPrecedent.t)
+       then
+           _blPrecedent:= bl;
+       end;
+end;
+
+procedure TfTiming_Preparation.Suit_Timing;
+var
+   bl, blPrecedent: TblTiming;
+begin
+     Timing_from_t( cOnde.Curseur, bl, blPrecedent);
+     if bl = blCourant
+     then
+         exit;
+     blCourant:= bl;
+     fPlay._from( bl, blPrecedent);
+     dsbTiming_from_Courant;
+end;
+
+procedure TfTiming_Preparation.dsbTiming_from_Courant;
+begin
+     if nil = blCourant
+     then
+         exit;
+     try
+        Select_running:= True; //pour désactiver dsbTimingSelect
+        dsbTiming.Index:= poolTiming.slFiltre.IndexOfObject( blCourant);
+     finally
+            Select_running:= False;
+            end;
 end;
 
 procedure TfTiming_Preparation.cOndeClic( _t: Double);
@@ -372,6 +440,10 @@ procedure TfTiming_Preparation.dsbTimingSelect(Sender: TObject);
 var
    bl: TblTiming;
 begin
+     if Select_running
+     then
+         exit;
+
      dsbTiming.Get_bl( bl);
      if nil = bl
      then
@@ -379,6 +451,9 @@ begin
      cOnde.blSelection:= bl;
      cOnde.Centre( bl.t * SecsPerDay);
      Place_Curseur( bl.t * SecsPerDay);
+     if not fPlay.Visible
+     then
+         fPlay.Show;
 end;
 
 procedure TfTiming_Preparation.FormKeyDown( Sender: TObject; var Key: Word; Shift: TShiftState);
