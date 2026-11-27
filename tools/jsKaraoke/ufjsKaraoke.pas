@@ -10,6 +10,7 @@ uses
     ufTexte_dsb,
     ufChargement,
     ufTiming,
+    ufTiming_Preparation,
     ufTiming_dsb,
  Classes, SysUtils, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls;
 
@@ -19,12 +20,14 @@ type
 
  TfjsKaraoke = class(TForm)
   bChargement: TButton;
+  bPreparation: TButton;
   bTexte: TButton;
   bPlay: TButton;
   bTiming: TButton;
   tShow: TTimer;
   procedure bChargementClick(Sender: TObject);
   procedure bPlayClick(Sender: TObject);
+  procedure bPreparationClick(Sender: TObject);
   procedure bTexteClick(Sender: TObject);
   procedure bTimingClick(Sender: TObject);
   procedure FormCreate(Sender: TObject);
@@ -77,6 +80,11 @@ end;
 procedure TfjsKaraoke.bPlayClick(Sender: TObject);
 begin
      fTiming.Execute;
+end;
+
+procedure TfjsKaraoke.bPreparationClick(Sender: TObject);
+begin
+     fTiming_Preparation.Execute;
 end;
 
 end.

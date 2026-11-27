@@ -45,6 +45,15 @@ object fjsKaraoke: TfjsKaraoke
     TabOrder = 3
     OnClick = bTimingClick
   end
+  object bPreparation: TButton
+    Left = 100
+    Height = 25
+    Top = 112
+    Width = 90
+    Caption = 'Préparation'
+    TabOrder = 4
+    OnClick = bPreparationClick
+  end
   object tShow: TTimer
     Enabled = False
     Interval = 100

@@ -1,0 +1,146 @@
+object fTiming_Preparation: TfTiming_Preparation
+  Left = 501
+  Height = 500
+  Top = 168
+  Width = 1100
+  Caption = 'Préparation des timings'
+  ClientHeight = 500
+  ClientWidth = 1100
+  KeyPreview = True
+  LCLVersion = '4.0.0.4'
+  OnCreate = FormCreate
+  OnDestroy = FormDestroy
+  OnKeyDown = FormKeyDown
+  object pTop: TPanel
+    Left = 0
+    Height = 36
+    Top = 0
+    Width = 1100
+    Align = alTop
+    BevelOuter = bvNone
+    ChildSizing.LeftRightSpacing = 6
+    ChildSizing.TopBottomSpacing = 6
+    ChildSizing.HorizontalSpacing = 6
+    ChildSizing.Layout = cclLeftToRightThenTopToBottom
+    ChildSizing.ControlsPerLine = 6
+    ClientHeight = 36
+    ClientWidth = 1100
+    TabOrder = 0
+    object bOuvrir: TButton
+      Left = 6
+      Height = 25
+      Top = 6
+      Width = 101
+      AutoSize = True
+      Caption = 'Ouvrir audio...'
+      TabOrder = 0
+      OnClick = bOuvrirClick
+    end
+    object bLecture: TButton
+      Left = 113
+      Height = 25
+      Top = 6
+      Width = 112
+      AutoSize = True
+      Caption = 'Lecture (Espace)'
+      TabOrder = 1
+      OnClick = bLectureClick
+    end
+    object bTick_ici: TButton
+      Left = 231
+      Height = 25
+      Top = 6
+      Width = 212
+      AutoSize = True
+      Caption = 'Tick sélectionné au curseur (Entrée)'
+      TabOrder = 2
+      OnClick = bTick_iciClick
+    end
+    object lPosition: TLabel
+      Left = 449
+      Height = 25
+      Top = 6
+      Width = 72
+      Caption = '00:00:00.000'
+      Font.Style = [fsBold]
+      Layout = tlCenter
+      ParentFont = False
+    end
+    object lFichier: TLabel
+      Left = 527
+      Height = 25
+      Top = 6
+      Width = 1
+      Layout = tlCenter
+    end
+  end
+  object dsbTiming: TDockableScrollbox
+    Left = 0
+    Height = 464
+    Top = 36
+    Width = 320
+    Align = alLeft
+    ClientHeight = 464
+    ClientWidth = 320
+    TabOrder = 1
+    HauteurLigne = 24
+    BordureLignes = True
+    Zebrage = False
+    Zebrage1 = 15138790
+    Zebrage2 = 16777192
+    OnSelect = dsbTimingSelect
+    _LectureSeule = False
+  end
+  object Splitter1: TSplitter
+    Left = 320
+    Height = 464
+    Top = 36
+    Width = 5
+  end
+  object pOnde: TPanel
+    Left = 325
+    Height = 464
+    Top = 36
+    Width = 775
+    Align = alClient
+    BevelOuter = bvNone
+    ClientHeight = 464
+    ClientWidth = 775
+    TabOrder = 3
+    object sbOnde: TScrollBar
+      Left = 0
+      Height = 17
+      Top = 447
+      Width = 775
+      Align = alBottom
+      LargeChange = 100
+      Max = 1000
+      PageSize = 0
+      SmallChange = 10
+      TabOrder = 0
+      OnScroll = sbOndeScroll
+    end
+    object lAide: TLabel
+      Left = 2
+      Height = 15
+      Top = 2
+      Width = 771
+      Align = alTop
+      BorderSpacing.Around = 2
+      Caption = 'Molette : défiler   Ctrl+molette : zoom   Clic : placer le curseur   Glisser un tick : le déplacer   Flèches : curseur ±10 ms (Maj : ±100 ms)'
+    end
+  end
+  object od: TOpenDialog
+    Title = 'Fichier audio'
+    Filter = 'Fichiers audio|*.mp3;*.MP3|Tous les fichiers|*.*'
+    Left = 8
+    Top = 8
+  end
+  object tPosition: TTimer
+    Enabled = False
+    Interval = 50
+    OnTimer = tPositionTimer
+    Left = 8
+    Top = 8
+  end
+end

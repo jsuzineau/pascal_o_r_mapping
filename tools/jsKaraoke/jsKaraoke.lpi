@@ -23,7 +23,7 @@
           </Target>
           <SearchPaths>
             <IncludeFiles Value="$(ProjOutDir)"/>
-            <OtherUnitFiles Value="Elements/Texte;Elements/Timing"/>
+            <OtherUnitFiles Value="Elements/Texte;Elements/Timing;Audio;../../../37_fredvs_uos/src"/>
             <UnitOutputDirectory Value="lib/$(TargetCPU)-$(TargetOS)"/>
           </SearchPaths>
           <Parsing>
@@ -63,7 +63,7 @@
           </Target>
           <SearchPaths>
             <IncludeFiles Value="$(ProjOutDir)"/>
-            <OtherUnitFiles Value="Elements/Texte;Elements/Timing"/>
+            <OtherUnitFiles Value="Elements/Texte;Elements/Timing;Audio;../../../37_fredvs_uos/src"/>
             <UnitOutputDirectory Value="lib/$(TargetCPU)-$(TargetOS)"/>
           </SearchPaths>
           <CodeGeneration>
@@ -218,6 +218,25 @@
         <Filename Value="Elements/Timing/uhLecture.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>
+      <Unit>
+        <Filename Value="Audio/uOnde.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="Elements/Timing/ufTiming_Preparation.pas"/>
+        <IsPartOfProject Value="True"/>
+        <ComponentName Value="fTiming_Preparation"/>
+        <HasResources Value="True"/>
+        <ResourceBaseClass Value="Form"/>
+      </Unit>
+      <Unit>
+        <Filename Value="Audio/uhAudio.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="Audio/ucOnde.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
     </Units>
   </ProjectOptions>
   <CompilerOptions>
@@ -227,7 +246,7 @@
     </Target>
     <SearchPaths>
       <IncludeFiles Value="$(ProjOutDir)"/>
-      <OtherUnitFiles Value="Elements/Texte;Elements/Timing"/>
+      <OtherUnitFiles Value="Elements/Texte;Elements/Timing;Audio;../../../37_fredvs_uos/src"/>
       <UnitOutputDirectory Value="lib/$(TargetCPU)-$(TargetOS)"/>
     </SearchPaths>
     <Linking>

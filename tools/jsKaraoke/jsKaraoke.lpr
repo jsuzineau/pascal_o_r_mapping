@@ -13,7 +13,7 @@ uses
  Forms, ufjsKaraoke, ublTexte, upoolTexte, uhfTexte, ufTexte_dsb, udkTexte_edit,
  udkTexte_display, udkTexte_display_1, udkTexte_display_3, ufChargement,
  udkTiming_edit, udkTiming_display, ublTiming, upoolTiming, ufTiming_dsb,
- ufTiming, uhLecture, ufPlay
+ ufTiming, uhLecture, ufPlay, uOnde, uhAudio, ucOnde, ufTiming_Preparation
  { you can add units after this };
 
 {$R *.res}
