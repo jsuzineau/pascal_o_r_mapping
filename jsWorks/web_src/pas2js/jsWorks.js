@@ -3492,7 +3492,7 @@ rtl.module("uPAS2JS_utils",["System","Classes","SysUtils","JS","Web"],function (
   };
   this.DateTimeSQL_sans_quotes = function (D) {
     var Result = "";
-    Result = pas.SysUtils.FormatDateTime("yyyy-mm-dd hh:nn:ss",D);
+    Result = pas.SysUtils.FormatDateTime("yyyy-mm-dd hh:nn:ss.zzz",D);
     return Result;
   };
   this.DateSQL_sans_quotes = function (D) {

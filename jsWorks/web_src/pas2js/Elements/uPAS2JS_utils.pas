@@ -109,9 +109,11 @@ begin
          Result:= 0;
 end;
 
+//Format avec millisecondes : 'yyyy-mm-dd hh:nn:ss.zzz'
+//identique à pascal_o_r_mapping/02_Units/uDataUtilsU.pas
 function DateTimeSQL_sans_quotes( D: TDateTime): String;
 begin
-     Result:= FormatDateTime( 'yyyy-mm-dd hh:nn:ss', D);
+     Result:= FormatDateTime( 'yyyy-mm-dd hh:nn:ss.zzz', D);
 end;
 
 function DateSQL_sans_quotes( D: TDateTime): String;

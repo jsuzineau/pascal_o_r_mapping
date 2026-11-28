@@ -281,15 +281,37 @@ begin
      Result:= DateSQL_DMY2_Point( D);
 end;
 
+//Format avec millisecondes : 'yyyy-mm-dd hh:nn:ss.zzz'
+//Les lecteurs acceptent aussi l'ancien format sans millisecondes 'yyyy-mm-dd hh:nn:ss'
 function DateTimeSQL_sans_quotes( D: TDateTime): String;
 begin
-     Result:= FormatDateTime( 'yyyy-mm-dd hh:nn:ss', D);
+     Result:= FormatDateTime( 'yyyy-mm-dd hh:nn:ss.zzz', D);
 end;
 
+//Millisecondes à partir des chiffres qui suivent le point des secondes :
+//'456' -> 456, '5' -> 500, '456789' -> 456, '' -> 0
+function Millisecondes_from_( _s: String): Integer;
+var
+   i: Integer;
+   sChiffres: String;
+begin
+     sChiffres:= '';
+     i:= 1;
+     while (i <= Length( _s)) and (i <= 3) and (_s[i] in ['0'..'9'])
+     do
+       begin
+       sChiffres:= sChiffres + _s[i];
+       Inc( i);
+       end;
+     while Length( sChiffres) < 3
+     do
+       sChiffres:= sChiffres + '0';
+     Result:= StrToInt( sChiffres);
+end;
 
 function DateTime_from_DateTimeSQL_sans_quotes_TimeSeparator( _DateTimeSQL: String; _TimeSeparator: String): TDatetime;
 var
-   Year, Month, Day, Hour, Minute, Second: Integer;
+   Year, Month, Day, Hour, Minute, Second, MilliSecond: Integer;
    procedure Decode_to( var _i: Integer; _Separateur: String);
    var
       s: string;
@@ -297,6 +319,18 @@ var
         s:= StrToK( _Separateur, _DateTimeSQL);
         if not TryStrToInt( s, _i) then _i:=0;
    end;
+  //'ss' ou 'ss.zzz'
+  procedure Decode_Secondes;
+  var
+     s, sSecondes: String;
+  begin
+       s:= StrToK( ' ', _DateTimeSQL);
+       sSecondes:= StrToK( '.', s);
+       if not TryStrToInt( sSecondes, Second)
+       then
+           Second:= 0;
+       MilliSecond:= Millisecondes_from_( s);
+  end;
 begin
      Result:= 0;
      if _DateTimeSQL = '' then exit;
@@ -306,12 +340,12 @@ begin
      Decode_to( Day   , _TimeSeparator);
      Decode_to( Hour  , ':');
      Decode_to( Minute, ':');
-     Decode_to( Second, ' ');
+     Decode_Secondes;
      if (Year= 0) and (Month= 0) and (Day= 0) and (Hour= 0) and (Minute= 0) and (Second= 0)
      then
          exit;
 
-     Result:= EncodeDateTime( Year, Month, Day, Hour, Minute, Second, 0);
+     Result:= EncodeDateTime( Year, Month, Day, Hour, Minute, Second, MilliSecond);
 end;
 
 function DateTime_from_DateTimeSQL_sans_quotes( _DateTimeSQL: String): TDatetime;
@@ -323,6 +357,7 @@ function Try_DateTime_from_DateTimeSQL_sans_quotes( _DateTimeSQL: String;out DT:
 var
    sYear, sMonth, sDay, sHour, sMinute, sSecond: String;
     Year,  Month,  Day,  Hour,  Minute,  Second: Integer;
+   MilliSecond: Integer;
    HasTime: Boolean;
    procedure Traite_DateTime;
    begin
@@ -337,7 +372,7 @@ var
         then
             DT:= 0
         else
-            DT:= EncodeDateTime( Year, Month, Day, Hour, Minute, Second, 0);
+            DT:= EncodeDateTime( Year, Month, Day, Hour, Minute, Second, MilliSecond);
    end;
    procedure Traite_Date;
    begin
@@ -353,6 +388,7 @@ var
    end;
 begin
      DT:= 0;
+     MilliSecond:= 0;
 
      sYear  := StrReadString( _DateTimeSQL, 4);
                StrReadString( _DateTimeSQL, 1);
@@ -374,7 +410,9 @@ begin
          sMinute:= StrReadString( _DateTimeSQL, 2);
                    StrReadString( _DateTimeSQL, 1);
          sSecond:= StrReadString( _DateTimeSQL, 2);
-                   StrReadString( _DateTimeSQL, 1);
+         if '.' = StrReadString( _DateTimeSQL, 1)
+         then
+             MilliSecond:= Millisecondes_from_( _DateTimeSQL);
          end;
 
      if HasTime
