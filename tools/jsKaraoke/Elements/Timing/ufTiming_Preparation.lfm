@@ -85,6 +85,25 @@ object fTiming_Preparation: TfTiming_Preparation
       Caption = 'Latence : 0,000 s'
       Layout = tlCenter
     end
+    object cbSmartphone: TCheckBox
+      Left = 722
+      Height = 25
+      Top = 6
+      Width = 147
+      Caption = 'Vidéo smartphone (9:16)'
+      TabOrder = 4
+      OnChange = cbSmartphoneChange
+    end
+    object bTexte_long: TButton
+      Left = 875
+      Height = 25
+      Top = 6
+      Width = 118
+      AutoSize = True
+      Caption = 'Texte le plus long'
+      TabOrder = 5
+      OnClick = bTexte_longClick
+    end
   end
   object dsbTiming: TDockableScrollbox
     Left = 0

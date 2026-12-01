@@ -325,6 +325,7 @@ begin
      Result:= True;
 
      hLecture.Initialise( blTiming_from_sl( dsbTiming.sl, 0));
+     fPlay.Format_affichage:= fpf_Zoom; //caméra virtuelle Zoom
      fPlay._from( hLecture.blPlay, nil);
 
      Show;

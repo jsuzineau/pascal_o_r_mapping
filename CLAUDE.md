@@ -343,3 +343,19 @@ begin
      ShowMessage( 'Chargement terminé');
 end;
 ```
+
+## Conventions des applications
+
+### Fichier de configuration (INI)
+- La configuration d'une application est dans `etc/_Configuration.ini`, sous-répertoire `etc` du dossier de l'exécutable.
+- On y accède uniquement par l'instance `EXE_INI` de l'unité `uEXE_INI` (`pascal_o_r_mapping/02_Units/uEXE_INI.pas`) :
+  ne pas créer de `TIniFile`, ne pas utiliser `GetAppConfigFile`.
+- La section `Options` sert aux réglages généraux (constante `inis_Options`) ; une fiche peut avoir sa propre section.
+
+```pascal
+eSource.Text:= EXE_INI.ReadString( inis_Options, 'Source', '');
+EXE_INI.WriteString( inis_Options, 'Source', eSource.Text);
+
+cbSchemas.Checked:= EXE_INI.ReadBool( inis_Options, 'cbSchemas', cbSchemas.Checked);
+EXE_INI.WriteBool( inis_Options, 'cbSchemas', cbSchemas.Checked);
+```
