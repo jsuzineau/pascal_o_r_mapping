@@ -30,6 +30,8 @@ interface
 uses
     uClean,
     uEXE_INI,
+    ublTexte,
+    upoolTexte,
     ublTiming,
     upoolTiming,
     udkTiming_display,
@@ -38,7 +40,7 @@ uses
     uhAudio,
     ufPlay,
  Classes, SysUtils, Forms, Controls, Graphics, Dialogs, ExtCtrls, StdCtrls,
- LCLType, ucDockableScrollbox;
+ LCLType, Spin, ucDockableScrollbox;
 
 type
  //timing et hauteur de police de son texte en 9:16
@@ -55,6 +57,7 @@ type
  TfTiming_Preparation
  =
   class(TForm)
+  bAjouter_Timing: TButton;
   bLecture: TButton;
   bOuvrir: TButton;
   bTexte_long: TButton;
@@ -63,15 +66,20 @@ type
   cbSmartphone: TCheckBox;
   dsbTiming: TDockableScrollbox;
   lAide: TLabel;
+  lAjout: TLabel;
   lCorrection: TLabel;
   lFichier: TLabel;
   lPosition: TLabel;
+  lTexte_Ajout: TLabel;
   od: TOpenDialog;
+  pAjout: TPanel;
   pOnde: TPanel;
   pTop: TPanel;
   sbOnde: TScrollBar;
+  seTexte_id: TSpinEdit;
   Splitter1: TSplitter;
   tPosition: TTimer;
+  procedure bAjouter_TimingClick(Sender: TObject);
   procedure bLectureClick(Sender: TObject);
   procedure bOuvrirClick(Sender: TObject);
   procedure bTexte_longClick(Sender: TObject);
@@ -83,6 +91,7 @@ type
   procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
   procedure sbOndeScroll(Sender: TObject; ScrollCode: TScrollCode;
    var ScrollPos: Integer);
+  procedure seTexte_idChange(Sender: TObject);
   procedure tPositionTimer(Sender: TObject);
   //Exécution
   public
@@ -138,6 +147,11 @@ type
     Rang_texte_long: Integer;
     procedure Classe_Textes_longs;
     procedure Va_au_Timing( _bl: TblTiming);
+  //Ajout d'un timing au curseur
+  private
+    procedure Ajoute_Timing( _Texte_id: Integer; _t: Double);
+    procedure seTexte_id_from_Courant;
+    procedure lTexte_Ajout_from_seTexte_id;
   end;
 
 function fTiming_Preparation: TfTiming_Preparation;
@@ -204,6 +218,7 @@ begin
      dsbTiming.sl:= poolTiming.slFiltre;
      cOnde.slTiming:= poolTiming.slFiltre;
      Textes_longs_Count:= -1; //classement à refaire
+     lTexte_Ajout_from_seTexte_id;
      Show;
 
      hAudio.Ajustement:= Lit_Ajustement;
@@ -355,6 +370,84 @@ begin
      Lecture_Bascule;
 end;
 
+procedure TfTiming_Preparation.bAjouter_TimingClick(Sender: TObject);
+begin
+     Ajoute_Timing( seTexte_id.Value, cOnde.Curseur);
+end;
+
+//nouveau timing du Texte _Texte_id au tick _t (secondes), sélectionné ensuite
+procedure TfTiming_Preparation.Ajoute_Timing( _Texte_id: Integer; _t: Double);
+var
+   bl: TblTiming;
+begin
+     if nil = poolTexte.Get( _Texte_id)
+     then
+         begin
+         ShowMessage( Format( 'Texte n°%d inconnu', [_Texte_id]));
+         exit;
+         end;
+
+     bl:= poolTiming.Nouveau;
+     if nil = bl
+     then
+         exit;
+     bl.Texte_id:= _Texte_id;
+     bl.t:= _t / SecsPerDay;
+     bl.Save_to_database;
+
+     if -1 = poolTiming.slFiltre.IndexOfObject( bl)
+     then
+         poolTiming.slFiltre.AddObject( bl.sCle, bl);
+     poolTiming.TrierFiltre;
+     dsbTiming.sl:= poolTiming.slFiltre;
+     Textes_longs_Count:= -1; //classement à refaire
+     blCourant:= nil;         //fPlay sera rafraîchi par Suit_Timing
+     Va_au_Timing( bl);
+     cOnde.Invalidate;
+     lTexte_Ajout_from_seTexte_id;
+end;
+
+//propose le Texte qui suit celui du timing courant
+procedure TfTiming_Preparation.seTexte_id_from_Courant;
+begin
+     if nil = blCourant
+     then
+         exit;
+     seTexte_id.Value:= blCourant.Texte_id + 1;
+end;
+
+//aperçu du Texte à ajouter, avec les ticks où il est déjà
+procedure TfTiming_Preparation.lTexte_Ajout_from_seTexte_id;
+var
+   blTexte: TblTexte;
+  function Deja_present: String;
+  var
+     i: Integer;
+     bl: TblTiming;
+  begin
+       Result:= '';
+       for i:= 0 to poolTiming.slFiltre.Count-1
+       do
+         begin
+         bl:= blTiming_from_sl( poolTiming.slFiltre, i);
+         if (nil = bl) or (bl.Texte_id <> seTexte_id.Value)
+         then
+             continue;
+         Result:= Result+' '+Format_Temps( bl.t * SecsPerDay);
+         end;
+       if '' <> Result
+       then
+           Result:= '   (déjà à'+Result+')';
+  end;
+begin
+     blTexte:= poolTexte.Get( seTexte_id.Value);
+     if nil = blTexte
+     then
+         lTexte_Ajout.Caption:= 'Texte inconnu'
+     else
+         lTexte_Ajout.Caption:= Trim( blTexte.Francais)+Deja_present;
+end;
+
 procedure TfTiming_Preparation.Lecture_Bascule;
 var
    Depuis: Double;
@@ -455,6 +548,7 @@ begin
      blCourant:= bl;
      fPlay._from( bl, blPrecedent);
      dsbTiming_from_Courant;
+     seTexte_id_from_Courant;
 end;
 
 procedure TfTiming_Preparation.dsbTiming_from_Courant;
@@ -520,6 +614,11 @@ begin
      cOnde.Debut:= ScrollPos / 10;
 end;
 
+procedure TfTiming_Preparation.seTexte_idChange(Sender: TObject);
+begin
+     lTexte_Ajout_from_seTexte_id;
+end;
+
 procedure TfTiming_Preparation.Modifie_Tick( _bl: TblTiming; _t: Double);
 begin
      if nil = _bl
@@ -583,6 +682,10 @@ procedure TfTiming_Preparation.FormKeyDown( Sender: TObject; var Key: Word; Shif
 var
    Pas: Double;
 begin
+     if seTexte_id.Focused //saisie de l'id : Entrée et flèches restent à la zone de saisie
+     then
+         exit;
+
      if ssShift in Shift
      then
          Pas:= 0.1

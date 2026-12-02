@@ -107,11 +107,11 @@ object fTiming_Preparation: TfTiming_Preparation
   end
   object dsbTiming: TDockableScrollbox
     Left = 0
-    Height = 464
-    Top = 36
+    Height = 427
+    Top = 73
     Width = 320
     Align = alLeft
-    ClientHeight = 464
+    ClientHeight = 427
     ClientWidth = 320
     TabOrder = 1
     HauteurLigne = 24
@@ -124,24 +124,24 @@ object fTiming_Preparation: TfTiming_Preparation
   end
   object Splitter1: TSplitter
     Left = 320
-    Height = 464
-    Top = 36
+    Height = 427
+    Top = 73
     Width = 5
   end
   object pOnde: TPanel
     Left = 325
-    Height = 464
-    Top = 36
+    Height = 427
+    Top = 73
     Width = 775
     Align = alClient
     BevelOuter = bvNone
-    ClientHeight = 464
+    ClientHeight = 427
     ClientWidth = 775
     TabOrder = 3
     object sbOnde: TScrollBar
       Left = 0
       Height = 17
-      Top = 447
+      Top = 410
       Width = 775
       Align = alBottom
       LargeChange = 100
@@ -167,6 +167,60 @@ object fTiming_Preparation: TfTiming_Preparation
       Width = 771
       Align = alTop
       BorderSpacing.Around = 2
+      Layout = tlCenter
+    end
+  end
+  object pAjout: TPanel
+    Left = 0
+    Height = 37
+    Top = 36
+    Width = 1100
+    Align = alTop
+    AutoSize = True
+    BevelOuter = bvNone
+    ChildSizing.LeftRightSpacing = 6
+    ChildSizing.TopBottomSpacing = 6
+    ChildSizing.HorizontalSpacing = 6
+    ChildSizing.Layout = cclLeftToRightThenTopToBottom
+    ChildSizing.ControlsPerLine = 4
+    ClientHeight = 37
+    ClientWidth = 1100
+    TabOrder = 4
+    object lAjout: TLabel
+      Left = 6
+      Height = 25
+      Top = 6
+      Width = 154
+      Caption = 'Ajouter au curseur le Texte n°'
+      Layout = tlCenter
+    end
+    object seTexte_id: TSpinEdit
+      Left = 166
+      Height = 25
+      Top = 6
+      Width = 70
+      Constraints.MinWidth = 70
+      MaxValue = 1000000
+      MinValue = 1
+      TabOrder = 0
+      Value = 1
+      OnChange = seTexte_idChange
+    end
+    object bAjouter_Timing: TButton
+      Left = 242
+      Height = 25
+      Top = 6
+      Width = 115
+      AutoSize = True
+      Caption = 'Ajouter le timing'
+      TabOrder = 1
+      OnClick = bAjouter_TimingClick
+    end
+    object lTexte_Ajout: TLabel
+      Left = 363
+      Height = 25
+      Top = 6
+      Width = 1
       Layout = tlCenter
     end
   end
