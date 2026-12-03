@@ -31,7 +31,7 @@
   "devDependencies": {
     "@angular-devkit/build-angular": "~22.3.0",
     "@angular/cli": "~21.2.28",
-    "@angular/compiler-cli": "~20.0.2",
+    "@angular/compiler-cli": "~20.3.36",
     "@angular/language-service": "~7.2.0",
     "@types/node": "~8.9.4",
     "@types/jasmine": "~2.8.8",
