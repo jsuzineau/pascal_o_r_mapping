@@ -1,0 +1,142 @@
+object fClients: TfClients
+  Left = 501
+  Height = 600
+  Top = 168
+  Width = 1100
+  AllowDropFiles = True
+  Caption = 'Clients Prestashop → audience Mailjet'
+  ClientHeight = 600
+  ClientWidth = 1100
+  Position = poScreenCenter
+  LCLVersion = '4.0.0.4'
+  OnCreate = FormCreate
+  OnDestroy = FormDestroy
+  OnDropFiles = FormDropFiles
+  object pHaut: TPanel
+    Left = 0
+    Height = 56
+    Top = 0
+    Width = 1100
+    Align = alTop
+    BevelOuter = bvNone
+    ClientHeight = 56
+    ClientWidth = 1100
+    TabOrder = 0
+    object lConsigne: TLabel
+      Left = 6
+      Height = 15
+      Top = 6
+      Width = 1088
+      Align = alTop
+      BorderSpacing.Around = 6
+      Caption = 'Déposez ici le fichier CSV des clients exporté de Prestashop (glisser-déposer). Décochez les comptes à écarter, puis cliquez sur « Écrire Mailjet.csv ».'
+      Font.Style = [fsBold]
+      ParentFont = False
+    end
+    object lFichier: TLabel
+      Left = 6
+      Height = 15
+      Top = 27
+      Width = 1088
+      Align = alTop
+      BorderSpacing.Left = 6
+      BorderSpacing.Right = 6
+      Caption = 'Aucun fichier chargé'
+    end
+  end
+  object pBas: TPanel
+    Left = 0
+    Height = 44
+    Top = 556
+    Width = 1100
+    Align = alBottom
+    BevelOuter = bvNone
+    ClientHeight = 44
+    ClientWidth = 1100
+    TabOrder = 1
+    object bEcrire: TButton
+      Left = 914
+      Height = 32
+      Top = 6
+      Width = 180
+      Align = alRight
+      BorderSpacing.Around = 6
+      Caption = 'Écrire Mailjet.csv'
+      Enabled = False
+      TabOrder = 0
+      OnClick = bEcrireClick
+    end
+    object lStatut: TLabel
+      Left = 6
+      Height = 44
+      Top = 0
+      Width = 902
+      Align = alClient
+      BorderSpacing.Left = 6
+      Layout = tlCenter
+    end
+  end
+  object sg: TStringGrid
+    Left = 0
+    Height = 500
+    Top = 56
+    Width = 1100
+    Align = alClient
+    ColCount = 9
+    Columns = <    
+      item
+        ButtonStyle = cbsCheckboxColumn
+        Title.Caption = 'Mailjet'
+        Width = 60
+      end    
+      item
+        ReadOnly = True
+        Title.Caption = 'Catégorie'
+        Width = 120
+      end    
+      item
+        Alignment = taRightJustify
+        ReadOnly = True
+        Title.Caption = 'Score'
+        Width = 50
+      end    
+      item
+        ReadOnly = True
+        Title.Caption = 'Raisons'
+        Width = 260
+      end    
+      item
+        ReadOnly = True
+        Title.Caption = 'Email'
+        Width = 260
+      end    
+      item
+        ReadOnly = True
+        Title.Caption = 'Prénom'
+        Width = 110
+      end    
+      item
+        ReadOnly = True
+        Title.Caption = 'Nom'
+        Width = 120
+      end    
+      item
+        Alignment = taRightJustify
+        ReadOnly = True
+        Title.Caption = 'Ventes'
+        Width = 80
+      end    
+      item
+        ReadOnly = True
+        Title.Caption = 'Inscription'
+        Width = 130
+      end>
+    FixedCols = 0
+    MouseWheelOption = mwGrid
+    Options = [goFixedVertLine, goFixedHorzLine, goVertLine, goHorzLine, goColSizing, goEditing, goSmoothScroll]
+    RowCount = 1
+    TabOrder = 2
+    OnCheckboxToggled = sgCheckboxToggled
+    OnPrepareCanvas = sgPrepareCanvas
+  end
+end

@@ -8,7 +8,6 @@ object fjsPrestashop: TfjsPrestashop
   ClientWidth = 320
   LCLVersion = '4.0.0.4'
   OnCreate = FormCreate
-  OnShow = FormShow
   object bIP_Address_CSV: TButton
     Left = 45
     Height = 25
@@ -18,11 +17,22 @@ object fjsPrestashop: TfjsPrestashop
     TabOrder = 0
     OnClick = bIP_Address_CSVClick
   end
-  object tShow: TTimer
-    Enabled = False
-    Interval = 100
-    OnTimer = tShowTimer
-    Left = 51
-    Top = 33
+  object bClients: TButton
+    Left = 45
+    Height = 25
+    Top = 140
+    Width = 160
+    Caption = 'Clients → Mailjet'
+    TabOrder = 1
+    OnClick = bClientsClick
+  end
+  object bfIP_dsb_Execute: TButton
+    Left = 40
+    Height = 25
+    Top = 72
+    Width = 107
+    Caption = 'fIP_dsb.Execute'
+    TabOrder = 2
+    OnClick = bfIP_dsb_ExecuteClick
   end
 end

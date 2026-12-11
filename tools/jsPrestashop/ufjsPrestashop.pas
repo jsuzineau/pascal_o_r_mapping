@@ -10,6 +10,7 @@ uses
     ufIP_dsb,
     ufReputation_dsb,
     ufIP_Address_CSV,
+    ufClients,
     Classes, SysUtils, Forms, Controls, Graphics,
     Dialogs, StdCtrls, ExtCtrls, SynEdit;
 
@@ -20,12 +21,13 @@ type
  TfjsPrestashop
  =
   class(TForm)
+   bClients: TButton;
    bIP_Address_CSV: TButton;
-   tShow: TTimer;
+   bfIP_dsb_Execute: TButton;
+   procedure bClientsClick(Sender: TObject);
+   procedure bfIP_dsb_ExecuteClick(Sender: TObject);
    procedure bIP_Address_CSVClick(Sender: TObject);
    procedure FormCreate(Sender: TObject);
-   procedure FormShow(Sender: TObject);
-   procedure tShowTimer(Sender: TObject);
   private
     fIP_dsb: TfIP_dsb;
     fReputation_dsb: TfReputation_dsb;
@@ -97,14 +99,13 @@ begin
      fIP_Address_CSV.show;
 end;
 
-procedure TfjsPrestashop.FormShow(Sender: TObject);
+procedure TfjsPrestashop.bClientsClick(Sender: TObject);
 begin
-     tShow.Enabled:= True;
+     fClients.Show;
 end;
 
-procedure TfjsPrestashop.tShowTimer(Sender: TObject);
+procedure TfjsPrestashop.bfIP_dsb_ExecuteClick(Sender: TObject);
 begin
-     tShow.Enabled:= False;
      fIP_dsb.Execute;
 end;
 
