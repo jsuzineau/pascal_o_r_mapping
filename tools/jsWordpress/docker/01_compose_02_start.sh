@@ -1,1 +1,4 @@
-docker compose start
+#!/bin/bash
+source "$(dirname "$0")/_instance.sh"
+
+dc start

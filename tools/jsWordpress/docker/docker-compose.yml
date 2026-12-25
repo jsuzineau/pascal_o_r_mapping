@@ -1,7 +1,10 @@
+# Fichier commun à toutes les instances : les valeurs viennent de instances/<nom>/.env
+# Ne pas lancer "docker compose" directement ici, passer par les scripts (voir README.md)
+name: ${COMPOSE_PROJECT_NAME:?utiliser les scripts avec un nom d'instance}
+
 services:
   db:
     image: mariadb:10.11
-    container_name: wp-local-db
     restart: unless-stopped
     environment:
       MARIADB_DATABASE: ${MARIADB_DATABASE}
@@ -15,7 +18,6 @@ services:
 
   wordpress:
     image: wordpress:latest
-    container_name: wp-local
     restart: unless-stopped
     depends_on:
       - db
@@ -29,16 +31,15 @@ services:
       WORDPRESS_DB_USER: ${MARIADB_USER}
       WORDPRESS_DB_PASSWORD: ${MARIADB_PASSWORD}
       WORDPRESS_CONFIG_EXTRA: |
-        define('WP_HOME', '${WP_HOME}');
-        define('WP_SITEURL', '${WP_SITEURL}');
-        define('WP_ENVIRONMENT_TYPE', 'production');
+        define('WP_HOME', '${WP_HOME:?manquant dans le .env de l instance}');
+        define('WP_SITEURL', '${WP_SITEURL:?manquant dans le .env de l instance}');
+        define('WP_ENVIRONMENT_TYPE', '${WP_ENVIRONMENT_TYPE:-production}');
       WORDPRESS_DEBUG: 1
     volumes:
       - wp_data:/var/www/html
 
   phpmyadmin:
     image: phpmyadmin/phpmyadmin
-    container_name: wp-local-pma
     restart: unless-stopped
     depends_on:
       - db
@@ -53,7 +54,6 @@ services:
 
   wpcli:
     image: wordpress:cli
-    container_name: wp-local-cli
     user: "33:33"
     depends_on:
       - db
@@ -70,9 +70,31 @@ services:
       HOME: /tmp
     entrypoint: ["tail", "-f", "/dev/null"]
 
+  # Optionnel : démarré seulement avec COMPOSE_PROFILES=ftp dans le .env de l'instance.
+  # Ports fixes : une seule instance à la fois peut l'utiliser.
+  ftp:
+    image: fauria/vsftpd
+    profiles: ["ftp"]
+    restart: unless-stopped
+    networks:
+      - wpnet
+    ports:
+      - "21:21"
+      - "20:20"
+      - "21100-21110:21100-21110"
+    environment:
+      FTP_USER: ${FTP_USER:-updraft}
+      FTP_PASS: ${FTP_PASS:-}
+      PASV_ADDRESS: ${FTP_PASV_ADDRESS:-127.0.0.1}
+      PASV_MIN_PORT: 21100
+      PASV_MAX_PORT: 21110
+    volumes:
+      - ftp_data:/home/vsftpd/updraft
+
 volumes:
   db_data:
   wp_data:
+  ftp_data:
 
 networks:
   wpnet:

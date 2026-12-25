@@ -1,1 +1,4 @@
-docker compose down
+#!/bin/bash
+source "$(dirname "$0")/_instance.sh"
+
+dc down

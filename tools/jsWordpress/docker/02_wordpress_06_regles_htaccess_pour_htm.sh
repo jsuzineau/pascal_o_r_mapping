@@ -1,4 +1,7 @@
-docker compose exec wordpress sh -lc 'cat > /var/www/html/.htaccess <<'\''EOF'\''
+#!/bin/bash
+source "$(dirname "$0")/_instance.sh"
+
+dc exec wordpress sh -lc 'cat > /var/www/html/.htaccess <<'\''EOF'\''
 RewriteEngine On
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
