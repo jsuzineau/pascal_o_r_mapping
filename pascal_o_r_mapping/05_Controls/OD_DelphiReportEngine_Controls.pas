@@ -16,7 +16,7 @@ uses
  uDBEdit_WANTTAB, udmf, uDockable, uEdit_WANTTAB, ufcb, ufChamp_Date, 
  ufChamp_Lookup, ufChampsGrid_Colonnes, ucAnimate, ucChamp_Integer_SpinEdit, 
  ucChamp_DateTimePicker, ucChamp_Float_SpinEdit, ucChampsGrid, 
- ucDockableScrollbox, ucChamp_LED, LazarusPackageIntf;
+ ucDockableScrollbox, ucChamp_LED, ucJauge_Temps, LazarusPackageIntf;
 
 implementation
 
@@ -47,6 +47,7 @@ begin
   RegisterUnit('ucChampsGrid', @ucChampsGrid.Register);
   RegisterUnit('ucDockableScrollbox', @ucDockableScrollbox.Register);
   RegisterUnit('ucChamp_LED', @ucChamp_LED.Register);
+  RegisterUnit('ucJauge_Temps', @ucJauge_Temps.Register);
 end;
 
 initialization

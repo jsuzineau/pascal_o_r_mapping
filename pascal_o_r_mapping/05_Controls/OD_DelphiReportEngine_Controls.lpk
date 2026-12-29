@@ -14,7 +14,7 @@
         </SyntaxOptions>
       </Parsing>
     </CompilerOptions>
-    <Files Count="37">
+    <Files Count="38">
       <Item1>
         <Filename Value="ucBatpro_Button.pas"/>
         <HasRegisterProc Value="True"/>
@@ -188,6 +188,11 @@
         <HasRegisterProc Value="True"/>
         <UnitName Value="ucChamp_LED"/>
       </Item37>
+      <Item38>
+        <Filename Value="ucJauge_Temps.pas"/>
+        <HasRegisterProc Value="True"/>
+        <UnitName Value="ucJauge_Temps"/>
+      </Item38>
     </Files>
     <CompatibilityMode Value="True"/>
     <RequiredPkgs Count="4">

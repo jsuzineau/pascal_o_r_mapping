@@ -1216,7 +1216,15 @@ procedure TDockableScrollbox.TraiteSelection(Sender: TObject);
 var
    iDockable: Integer;
 begin
-     if Selection = Sender then exit;
+     if Selection = Sender
+     then
+         begin
+         //la liste a pu défiler sous la ligne sélectionnée
+         if Assigned( Selection)
+         then
+             FIndex:= Index_from_iDockable( slDockable.IndexOfObject( Selection));
+         exit;
+         end;
 
      if Assigned( Selection)
      then
