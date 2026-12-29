@@ -10,46 +10,46 @@ object fjsKaraoke: TfjsKaraoke
   OnCreate = FormCreate
   OnShow = FormShow
   object bChargement: TButton
-    Left = 100
-    Height = 25
-    Top = 12
-    Width = 75
+    Left = 35
+    Height = 34
+    Top = 10
+    Width = 130
     Caption = 'Chargement'
     TabOrder = 0
     OnClick = bChargementClick
   end
   object bTexte: TButton
-    Left = 111
-    Height = 25
-    Top = 41
-    Width = 75
+    Left = 35
+    Height = 34
+    Top = 49
+    Width = 130
     Caption = 'Texte'
     TabOrder = 1
     OnClick = bTexteClick
   end
   object bPlay: TButton
-    Left = 116
-    Height = 25
-    Top = 144
-    Width = 75
+    Left = 35
+    Height = 34
+    Top = 166
+    Width = 130
     Caption = 'Play'
     TabOrder = 2
     OnClick = bPlayClick
   end
   object bTiming: TButton
-    Left = 117
-    Height = 25
-    Top = 78
-    Width = 75
+    Left = 35
+    Height = 34
+    Top = 88
+    Width = 130
     Caption = 'Timing'
     TabOrder = 3
     OnClick = bTimingClick
   end
   object bPreparation: TButton
-    Left = 100
-    Height = 25
-    Top = 112
-    Width = 90
+    Left = 35
+    Height = 34
+    Top = 127
+    Width = 130
     Caption = 'Préparation'
     TabOrder = 4
     OnClick = bPreparationClick

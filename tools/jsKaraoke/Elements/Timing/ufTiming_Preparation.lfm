@@ -17,12 +17,14 @@ object fTiming_Preparation: TfTiming_Preparation
     Top = 0
     Width = 1100
     Align = alTop
+    AutoSize = True
     BevelOuter = bvNone
     ChildSizing.LeftRightSpacing = 6
     ChildSizing.TopBottomSpacing = 6
     ChildSizing.HorizontalSpacing = 6
+    ChildSizing.VerticalSpacing = 6
     ChildSizing.Layout = cclLeftToRightThenTopToBottom
-    ChildSizing.ControlsPerLine = 8
+    ChildSizing.ControlsPerLine = 4
     ClientHeight = 36
     ClientWidth = 1100
     TabOrder = 0

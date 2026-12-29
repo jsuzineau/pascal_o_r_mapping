@@ -29,6 +29,7 @@ unit uhLecture;
 //session Zoom où l'audio est joué sur un autre ordinateur.
 //Temps et Recale sont virtuelles pour pouvoir brancher plus tard une
 //source de temps audio (position de lecture uos).
+//À l'arrêt et en pause, le temps est figé : la lecture repart de cette position.
 
 interface
 
@@ -53,6 +54,9 @@ type
   //Source de temps
   private
     FStart: TDateTime;
+    FTemps_fige: TDateTime; //position à l'arrêt, valable si Fige
+    Fige: Boolean;
+    procedure Fige_Temps;
   public
     property Start: TDateTime read FStart;
     function  Temps: TDateTime; virtual;
@@ -69,7 +73,17 @@ type
   public
     property blPlay    : TblTiming read FblPlay;
     property blPlay_old: TblTiming read FblPlay_old;
-    procedure Initialise( _bl: TblTiming);
+  //Déplacement dans toute la durée
+  private
+    FDuree: TDateTime;
+    procedure Charge;
+    procedure Enleve_Supprimes;
+    procedure Duree_from_slTiming;
+    procedure Cherche( _t: TDateTime; out _bl, _blPrecedent: TblTiming);
+  public
+    property Duree: TDateTime read FDuree; //tick du dernier timing
+    procedure Initialise;
+    procedure Va_a( _t: TDateTime);
   //Timer
   private
     t: TTimer;
@@ -80,7 +94,10 @@ type
     procedure Demarre;
     procedure Pause_Continue;
   //Enregistrement
+  private
+    FEnregistrement: Boolean;
   public
+    property Enregistrement: Boolean read FEnregistrement;
     procedure Enregistrement_Demarre;
     procedure Enregistre( _blTexte: TblTexte);
   //Notification
@@ -96,6 +113,10 @@ constructor ThLecture.Create;
 begin
      inherited Create;
      FStart:= Now;
+     FTemps_fige:= 0;
+     Fige:= True;
+     FDuree:= 0;
+     FEnregistrement:= False;
      slTiming:= TslTiming.Create( ClassName+'.slTiming');
      I:= nil;
      FblPlay    := nil;
@@ -119,23 +140,124 @@ end;
 
 function ThLecture.Temps: TDateTime;
 begin
-     Result:= Now - FStart;
+     if Fige
+     then
+         Result:= FTemps_fige
+     else
+         Result:= Now - FStart;
+end;
+
+procedure ThLecture.Fige_Temps;
+begin
+     FTemps_fige:= Temps;
+     Fige:= True;
 end;
 
 procedure ThLecture.Recale( _t: TDateTime);
 begin
      FStart:= Now - _t;
+     FTemps_fige:= _t;
 end;
 
+//_Delta s'ajoute à Start, donc se retranche du temps courant
 procedure ThLecture.Decale( _Delta: TDateTime);
+var
+   NouveauTemps: TDateTime;
 begin
-     FStart:= FStart + _Delta;
+     NouveauTemps:= Temps - _Delta;
+     if NouveauTemps < 0
+     then
+         NouveauTemps:= 0;
+     Recale( NouveauTemps);
 end;
 
-procedure ThLecture.Initialise( _bl: TblTiming);
+procedure ThLecture.Charge;
 begin
-     FblPlay    := _bl;
+     FreeAndNil( I);
+     poolTiming.ToutCharger( slTiming);
+     poolTiming.TrierListe( slTiming);
+     Duree_from_slTiming;
+end;
+
+//les timings supprimés depuis le chargement ne sont plus dans le filtre du pool
+//(comparaison de pointeurs seulement, l'objet peut être détruit)
+procedure ThLecture.Enleve_Supprimes;
+var
+   iTiming: Integer;
+begin
+     FreeAndNil( I);
+     for iTiming:= slTiming.Count-1 downto 0
+     do
+       if -1 = poolTiming.slFiltre.IndexOfObject( slTiming.Objects[ iTiming])
+       then
+           slTiming.Delete( iTiming);
+     Duree_from_slTiming;
+end;
+
+procedure ThLecture.Duree_from_slTiming;
+var
+   iTiming: Integer;
+   bl: TblTiming;
+begin
+     FDuree:= 0;
+     for iTiming:= 0 to slTiming.Count-1
+     do
+       begin
+       bl:= blTiming_from_sl( slTiming, iTiming);
+       if Assigned( bl) and (bl.t > FDuree)
+       then
+           FDuree:= bl.t;
+       end;
+end;
+
+//_bl: dernier timing atteint à _t, _blPrecedent: celui d'avant.
+//FblPlay devient le prochain timing à atteindre.
+procedure ThLecture.Cherche( _t: TDateTime; out _bl, _blPrecedent: TblTiming);
+begin
+     _bl         := nil;
+     _blPrecedent:= nil;
+     FreeAndNil( I);
+     FblPlay    := nil;
      FblPlay_old:= nil;
+     I:= slTiming.Iterateur;
+     Suivant;
+     while Assigned( FblPlay) and (FblPlay.t <= _t)
+     do
+       begin
+       _blPrecedent:= _bl;
+       _bl         := FblPlay;
+       Suivant;
+       end;
+end;
+
+procedure ThLecture.Initialise;
+begin
+     if FEnregistrement
+     then
+         exit;
+     Charge;
+     Va_a( Temps);
+end;
+
+//se place à _t et affiche le texte correspondant,
+//la lecture continue de là si elle est en cours
+procedure ThLecture.Va_a( _t: TDateTime);
+var
+   bl, blPrecedent: TblTiming;
+begin
+     Recale( _t);
+     if FEnregistrement
+     then
+         exit;
+
+     Enleve_Supprimes;
+     Cherche( _t, bl, blPrecedent);
+     if nil = bl
+     then
+         bl:= FblPlay; //avant le premier tick, on montre le premier texte
+     if Assigned( bl) and Assigned( OnPlace)
+     then
+         OnPlace( bl, blPrecedent);
 end;
 
 procedure ThLecture.Suivant;
@@ -149,6 +271,7 @@ begin
      else
          begin
          t.Enabled:= False;
+         Fige_Temps;
          FreeAndNil( I);
          FblPlay:= nil;
          end;
@@ -182,21 +305,37 @@ begin
      Result:= t.Enabled;
 end;
 
+//lecture à partir de la position courante,
+//depuis le début si on est à la fin ou si on sort d'un enregistrement
 procedure ThLecture.Demarre;
+var
+   Depuis: TDateTime;
 begin
-     FreeAndNil( I);
-     poolTiming.ToutCharger( slTiming);
-     poolTiming.TrierListe( slTiming);
-     I:= slTiming.Iterateur;
-     FblPlay    := nil;
-     FblPlay_old:= nil;
-     FStart:= Now;
+     Charge;
+     Depuis:= Temps;
+     if FEnregistrement or (Depuis >= Duree)
+     then
+         Depuis:= 0;
+     FEnregistrement:= False;
+     Fige:= False;
      t.Enabled:= True;
+     Va_a( Depuis);
 end;
 
 procedure ThLecture.Pause_Continue;
 begin
-     t.Enabled:= not t.Enabled;
+     if FEnregistrement
+     then
+         exit;
+
+     if En_cours
+     then
+         begin
+         t.Enabled:= False;
+         Fige_Temps;
+         end
+     else
+         Demarre;
 end;
 
 procedure ThLecture.Enregistrement_Demarre;
@@ -205,6 +344,10 @@ begin
      FreeAndNil( I);
      FblPlay    := nil;
      FblPlay_old:= nil;
+     slTiming.Clear;
+     FDuree:= 0;
+     FEnregistrement:= True;
+     Fige:= False;
      FStart:= Now;
      poolTiming.Vider_table;
 end;

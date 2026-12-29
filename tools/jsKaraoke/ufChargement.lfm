@@ -11,9 +11,9 @@ object fChargement: TfChargement
   LCLVersion = '3.4.0.0'
   object bCharger: TButton
     Left = 16
-    Height = 25
+    Height = 34
     Top = 16
-    Width = 75
+    Width = 110
     Caption = 'Charger'
     TabOrder = 0
     OnClick = bChargerClick
@@ -27,10 +27,10 @@ object fChargement: TfChargement
     TabOrder = 1
   end
   object bDecharger: TButton
-    Left = 17
-    Height = 25
-    Top = 50
-    Width = 75
+    Left = 16
+    Height = 34
+    Top = 55
+    Width = 110
     Caption = 'Décharger'
     TabOrder = 2
     OnClick = bDechargerClick

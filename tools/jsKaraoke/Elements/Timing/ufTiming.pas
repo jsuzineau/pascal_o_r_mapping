@@ -44,6 +44,7 @@ uses
     udkTiming_display,
     ufPlay,
     ucDockableScrollbox,
+    ucJauge_Temps,
   Messages, SysUtils, Variants, Classes, Graphics, Controls, Forms,
   Dialogs, DBCtrls, Grids, DBGrids, ActnList, StdCtrls, ComCtrls, Buttons,
   ExtCtrls, DB,StrUtils,Math;
@@ -58,6 +59,7 @@ type
    aMoins: TAction;
    aPlus: TAction;
    al: TActionList;
+   bDebut: TButton;
    bPlay: TButton;
    bRecord: TButton;
    bfPlay: TButton;
@@ -65,18 +67,23 @@ type
    bFin: TButton;
    cbAccrocher_Timing: TCheckBox;
    cb: TComboBox;
+   cJauge: TcJauge_Temps;
    cbTiming_modifiable: TCheckBox;
     dsb: TDockableScrollbox;
     dsbTiming: TDockableScrollbox;
     Label3: TLabel;
+    lPosition: TLabel;
     lStart: TLabel;
     Panel1: TPanel;
+    pJauge: TPanel;
     pTop: TPanel;
     Panel4: TPanel;
     Splitter2: TSplitter;
+    tPosition: TTimer;
     tShow: TTimer;
     procedure aMoinsExecute(Sender: TObject);
     procedure aPlusExecute(Sender: TObject);
+    procedure bDebutClick(Sender: TObject);
     procedure bFinClick(Sender: TObject);
     procedure bfPlayClick(Sender: TObject);
     procedure bPauseClick(Sender: TObject);
@@ -84,11 +91,13 @@ type
     procedure bRecordClick(Sender: TObject);
     procedure cbSelect(Sender: TObject);
     procedure cbTiming_modifiableChange(Sender: TObject);
+    procedure cJaugeDeplace(_t: TDateTime);
     procedure dsbSelect(Sender: TObject);
     procedure dsbTimingSelect(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
     procedure FormShow(Sender: TObject);
+    procedure tPositionTimer(Sender: TObject);
     procedure tShowTimer(Sender: TObject);
   public
     { Déclarations publiques }
@@ -107,9 +116,15 @@ type
   //Lecture
   private
     hLecture: ThLecture;
+    Hauteur_police_normale: Integer; //0 si la police n'est pas réduite
     procedure lStart_from_Start;
     procedure hLecturePlace( _bl, _blOld: TblTiming);
+    procedure Listes_from_( _bl: TblTiming);
     procedure Cas_particulier_420( _bl: TblTiming);
+  //Jauge de position dans toute la durée
+  private
+    procedure Va_a( _t: TDateTime);
+    procedure _from_Position;
   //Timing modifiable
   private
     procedure _from_cbTiming_modifiable;
@@ -144,6 +159,7 @@ begin
      dsbTiming.Classe_Elements:= TblTiming;
      //Pascal_uf_pc_initialisation_pas_Aggregation
      Select_running:= False;
+     Hauteur_police_normale:= 0;
      hLecture:= ThLecture.Create;
      hLecture.OnPlace:= @hLecturePlace;
      fPlay.pOnShow:= @fPlayShow;
@@ -151,6 +167,7 @@ end;
 
 procedure TfTiming.FormDestroy(Sender: TObject);
 begin
+     tPosition.Enabled:= False;
      FreeAndNil( hLecture);
      inherited;
 end;
@@ -198,8 +215,44 @@ begin
      then
          exit;
 
-     hLecture.Recale( bl.t);
+     Va_a( bl.t);
+end;
+
+procedure TfTiming.cJaugeDeplace(_t: TDateTime);
+begin
+     Va_a( _t);
+end;
+
+procedure TfTiming.Va_a( _t: TDateTime);
+begin
+     hLecture.Va_a( _t);
      lStart_from_Start;
+     _from_Position;
+end;
+
+procedure TfTiming._from_Position;
+begin
+     cJauge.Enabled := not hLecture.Enregistrement;
+     bDebut.Enabled := not hLecture.Enregistrement;
+     bPause.Enabled := not hLecture.Enregistrement;
+     cJauge.Duree   := hLecture.Duree;
+     cJauge.Position:= hLecture.Temps;
+     lPosition.Caption:=  FormatDateTime( 'hh:nn:ss', hLecture.Temps)
+                         +' / '
+                         +FormatDateTime( 'hh:nn:ss', hLecture.Duree);
+     bPause.Caption
+     :=
+       IfThen( hLecture.En_cours or (hLecture.Temps = 0), 'Pause', 'Continue');
+end;
+
+procedure TfTiming.tPositionTimer(Sender: TObject);
+begin
+     _from_Position;
+end;
+
+procedure TfTiming.bDebutClick(Sender: TObject);
+begin
+     Va_a( 0);
 end;
 
 procedure TfTiming.lStart_from_Start;
@@ -233,7 +286,8 @@ end;
 procedure TfTiming.bPauseClick(Sender: TObject);
 begin
      hLecture.Pause_Continue;
-     bPause.Caption:= IfThen( hLecture.En_cours, 'Pause', 'Continue');
+     lStart_from_Start;
+     _from_Position;
 end;
 
 procedure TfTiming.bRecordClick(Sender: TObject);
@@ -255,15 +309,10 @@ end;
 procedure TfTiming._from_cbTiming_modifiable;
 begin
      udkTiming_display_Modifiable:= cbTiming_modifiable.Checked;
+     //pTop.AutoSize: la deuxième ligne disparaît avec ses contrôles
      bRecord.Visible:= udkTiming_display_Modifiable;
-     pTop.ClientHeight
-     :=
-       IfThen
-        (
-        udkTiming_display_Modifiable,
-        bRecord.Top+bRecord.Height,
-        cb     .Top+cb     .Height
-        );
+     Label3 .Visible:= udkTiming_display_Modifiable;
+     lStart .Visible:= udkTiming_display_Modifiable;
 end;
 
 procedure TfTiming.fPlayShow;
@@ -278,24 +327,26 @@ begin
 end;
 
 procedure TfTiming.hLecturePlace( _bl, _blOld: TblTiming);
-var
-   Texte_Index : Integer;
-   Timing_Index: Integer;
+begin
+     fPlay._from( _bl, _blOld);
+     Cas_particulier_420( _bl);
+
+     if cJauge.Glisse //listes trop lentes à redessiner, mises à jour au relâchement
+     then
+         exit;
+     Listes_from_( _bl);
+end;
+
+procedure TfTiming.Listes_from_( _bl: TblTiming);
 begin
      try
         Select_running:= True; //pour désactiver TfTiming.dsbSelect(Sender: TObject);
 
-        Texte_Index:= poolTexte.slFiltre.IndexOfObject( _bl.Texte_bl);
-        dsb.Index:= Texte_Index;
-        fPlay._from( _bl, _blOld);
+        dsb.Index:= poolTexte.slFiltre.IndexOfObject( _bl.Texte_bl);
 
         if cbAccrocher_Timing.Checked
         then
-            begin
-            Timing_Index:= poolTiming.slFiltre.IndexOfObject( _bl);
-            dsbTiming.Index:= Timing_Index;
-            end;
-        Cas_particulier_420( _bl);
+            dsbTiming.Index:= poolTiming.slFiltre.IndexOfObject( _bl);
      finally
             Select_running:= False;
             end;
@@ -303,14 +354,29 @@ end;
 
 //Texte non lié à l'audio, à traiter plus tard de façon séparée
 procedure TfTiming.Cas_particulier_420( _bl: TblTiming);
+  procedure Police( _Hauteur: Integer);
+  begin
+       fPlay.mCyrillique      .Font.Height:= _Hauteur;
+       fPlay.mFrancais        .Font.Height:= _Hauteur;
+       fPlay.mTranslitteration.Font.Height:= _Hauteur;
+  end;
 begin
-     if _bl.Texte_id <> 420
+     if _bl.Texte_id = 420
      then
-         exit;
-
-     fPlay.mCyrillique      .Font.Size:= 20;
-     fPlay.mFrancais        .Font.Size:= 20;
-     fPlay.mTranslitteration.Font.Size:= 20;
+         begin
+         if 0 = Hauteur_police_normale
+         then
+             Hauteur_police_normale:= fPlay.mCyrillique.Font.Height;
+         fPlay.mCyrillique      .Font.Size:= 20;
+         fPlay.mFrancais        .Font.Size:= 20;
+         fPlay.mTranslitteration.Font.Size:= 20;
+         end
+     else if 0 <> Hauteur_police_normale
+     then
+         begin
+         Police( Hauteur_police_normale);
+         Hauteur_police_normale:= 0;
+         end;
 end;
 
 function TfTiming.Execute: Boolean;
@@ -324,9 +390,10 @@ begin
      dsbTiming.sl:= poolTiming.slFiltre;
      Result:= True;
 
-     hLecture.Initialise( blTiming_from_sl( dsbTiming.sl, 0));
      fPlay.Format_affichage:= fpf_Zoom; //caméra virtuelle Zoom
-     fPlay._from( hLecture.blPlay, nil);
+     hLecture.Initialise;
+     _from_Position;
+     tPosition.Enabled:= True;
 
      Show;
      bfPlay.Click;
