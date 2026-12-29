@@ -41,7 +41,7 @@ uses
     uTri_Ancetre,
     uhFiltre_Ancetre,
     uDockable,
-  SysUtils, Classes, Controls, Forms, Dialogs, ExtCtrls,Graphics,StdCtrls,Types,LCLType;
+  SysUtils, Classes, Controls, Forms, Dialogs, ExtCtrls,Graphics,StdCtrls,Types,LCLIntf,LCLType;
 
 type
  TDockable_Event= procedure ( _dk: TDockable) of object;
@@ -90,6 +90,7 @@ type
     procedure s_Scroll( Sender: TObject; ScrollCode: TScrollCode; var ScrollPos: Integer);
     procedure _from_Scroll;
     procedure s_Set_MinMax;
+    procedure s_Assure_Width;
   //Classe des dockables
   private
     FClasse_dockable: TDockableClass;
@@ -109,7 +110,7 @@ type
     procedure Vide;
     procedure Affecte;
     procedure Desaffecte;
-    function Cree_Panel_et_Dockable( var _Bas: Integer; out _pa: TPanel): TDockable;
+    function Cree_Panel_et_Dockable( _Bas: Integer; out _pa: TPanel): TDockable;
     procedure Supprime_dockable( _iDockable: Integer);
     procedure SetLectureSeule(const Value: Boolean);
     procedure Verifie_sl_Offset;
@@ -1057,7 +1058,7 @@ begin
        end;
 end;
 
-function TDockableScrollbox.Cree_Panel_et_Dockable( var _Bas: Integer; out _pa: TPanel): TDockable;
+function TDockableScrollbox.Cree_Panel_et_Dockable( _Bas: Integer; out _pa: TPanel): TDockable;
 var
    dk: TDockable;
    I: Integer;
@@ -1108,11 +1109,6 @@ begin
          {$ENDIF}
 
          pColumnHeader.Height:= pColumnHeader_Height_Replie;
-         _Bas:= pColumnHeader_Height_Replie;
-         end
-     else
-         begin
-         _Bas:= _Bas + HauteurLigne;
          end;
      _pa.Top:= _Bas;
 
@@ -1492,12 +1488,25 @@ begin
 
      if not s_Enabled then exit;
 
+     s_Assure_Width;
      s.Position:=0;
      s.PageSize:= 1;
      s.Min:= 0;
      //s.Max:= sl_Count-slDockable_Count;
      s.Max:= sl_Count;
      s.PageSize:= slDockable_Count;
+end;
+
+//En GTK3, si la fiche est créée avant Application.Initialize (Clean_Create en
+//section initialization), les métriques système valent encore 0 et l'ascenseur
+//est créé avec une largeur nulle, donc invisible.
+procedure TDockableScrollbox.s_Assure_Width;
+begin
+     if s.Width > 0
+     then
+         exit;
+
+     s.Width:= GetSystemMetrics( SM_CXVSCROLL);
 end;
 
 procedure TDockableScrollbox.Calcul_Capacite;
@@ -1520,18 +1529,11 @@ var
    Bas: Integer;
    Delta: Integer;
 
+   //calculé sur le nombre de lignes: la LCL tasse les panels qui débordent,
+   //la position du dernier panel n'est donc pas fiable après une réduction
    procedure Bas_from_;
-   var
-      iLastPanel: Integer;
-      LastPanel: TPanel;
    begin
-        Bas:= 0;
-
-        iLastPanel:= slPanel.Count - 1;
-        LastPanel:= Panel_from_sl( slPanel, iLastPanel);
-        if nil = LastPanel then exit;
-
-        Bas:= LastPanel.Top+LastPanel.Height;
+        Bas:= slPanel.Count * HauteurLigne;
    end;
    procedure Cas_Ajoute;
    var
@@ -1553,7 +1555,7 @@ var
       pa: TPanel;
       dk: TDockable;
    begin
-        while Bas > p_ClientHeight-HauteurLigne
+        while (Bas > p_ClientHeight) and (slDockable.Count > 0)
         do
           begin
           iDockable:= slDockable.Count - 1;
@@ -1572,14 +1574,20 @@ begin
         Bas_from_;
         Delta:= p_ClientHeight - Bas;
 
-              if Delta < 0             then Cas_Enleve
-        else  if Delta > HauteurLigne  then Cas_Ajoute;
+              if Delta <  0             then Cas_Enleve
+        else  if Delta >= HauteurLigne  then Cas_Ajoute;
      finally
             Ajuste_Nombre_Dockables_running:= False;
             end;
      if not Colonnes_initialized
      then
+         begin
          Colonnes_initialize;
+         //l'affichage de l'entête et du pied réduit la hauteur de p
+         if p_ClientHeight <> p.ClientHeight
+         then
+             Ajuste_Nombre_Dockables;
+         end;
 end;
 
 procedure TDockableScrollbox.Colonnes_initialize;
