@@ -51,28 +51,25 @@ object fTiming_Preparation: TfTiming_Preparation
       TabOrder = 6
     end
     object bLecture: TButton
+      Action = aLecture
       Left = 113
       Height = 25
       Top = 6
       Width = 112
       AutoSize = True
-      Caption = 'Lecture (Espace)'
       TabOrder = 1
-      OnClick = bLectureClick
     end
     object bEnregistrer: TButton
+      Action = aEnregistrer
       Left = 231
       Height = 25
-      Hint = 'Enregistre pendant l''écoute, à partir du curseur'#10'À chaque phrase : un cran de molette sur la liste des textes, la flèche bas, ou un clic sur le texte'#10'Espace : arrêter la prise'
       Top = 6
       Width = 118
       AutoSize = True
-      Caption = 'Enregistrer'
       Constraints.MinWidth = 118
       ParentShowHint = False
       ShowHint = True
       TabOrder = 7
-      OnClick = bEnregistrerClick
     end
     object bTick_ici: TButton
       Left = 231
@@ -288,6 +285,68 @@ object fTiming_Preparation: TfTiming_Preparation
       Top = 6
       Width = 1
       Layout = tlCenter
+    end
+  end
+  object al: TActionList
+    Left = 48
+    Top = 8
+    object aLecture: TAction
+      Caption = 'Lecture (Espace)'
+      ShortCut = 32
+      OnExecute = aLectureExecute
+    end
+    object aEnregistrer: TAction
+      Caption = 'Enregistrer'
+      Hint = 'Enregistre pendant l''écoute, à partir du curseur'#10'À chaque phrase : un cran de molette sur la liste des textes, la flèche bas, ou un clic sur le texte'#10'Espace : arrêter la prise'
+      OnExecute = aEnregistrerExecute
+    end
+    object aTick_ici: TAction
+      Caption = 'Tick au curseur'
+      ShortCut = 13
+      OnExecute = aTick_iciExecute
+      OnUpdate = aClavierUpdate
+    end
+    object aGauche: TAction
+      Caption = 'Curseur -10 ms'
+      ShortCut = 37
+      OnExecute = aGaucheExecute
+      OnUpdate = aClavierUpdate
+    end
+    object aGauche_rapide: TAction
+      Caption = 'Curseur -100 ms'
+      ShortCut = 8229
+      OnExecute = aGauche_rapideExecute
+      OnUpdate = aClavierUpdate
+    end
+    object aDroite: TAction
+      Caption = 'Curseur +10 ms'
+      ShortCut = 39
+      OnExecute = aDroiteExecute
+      OnUpdate = aClavierUpdate
+    end
+    object aDroite_rapide: TAction
+      Caption = 'Curseur +100 ms'
+      ShortCut = 8231
+      OnExecute = aDroite_rapideExecute
+      OnUpdate = aClavierUpdate
+    end
+    object aCale: TAction
+      Caption = 'Caler la latence'
+      ShortCut = 67
+      OnExecute = aCaleExecute
+      OnUpdate = aClavierUpdate
+    end
+    object aTexte_suivant: TAction
+      Caption = 'Texte suivant'
+      ShortCut = 40
+      OnExecute = aTexte_suivantExecute
+      OnUpdate = aClavierUpdate
+    end
+    object aTexte_precedent: TAction
+      Caption = 'Texte pr'#233'c'#233'dent'
+      ShortCut = 38
+      OnExecute = aTexte_precedentExecute
+      OnUpdate = aClavierUpdate
     end
   end
   object od: TOpenDialog

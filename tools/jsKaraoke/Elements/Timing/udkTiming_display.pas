@@ -75,6 +75,7 @@ implementation
 constructor TdkTiming_display.Create(AOwner: TComponent);
 begin
      inherited Create(AOwner);
+     ceTexte_id.NumbersOnly:= True; //sinon Espace (lecture) y efface le n° de texte
 end;
 
 destructor TdkTiming_display.Destroy;

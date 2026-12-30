@@ -46,7 +46,7 @@ uses
     uhAudio,
     ufPlay,
  Classes, SysUtils, Forms, Controls, Graphics, Dialogs, ExtCtrls, StdCtrls,
- LCLType, Spin, ucDockableScrollbox;
+ LCLType, ActnList, Spin, ucDockableScrollbox;
 
 type
  //timing et hauteur de police de son texte en 9:16
@@ -63,6 +63,17 @@ type
  TfTiming_Preparation
  =
   class(TForm)
+  aCale: TAction;
+  aDroite: TAction;
+  aDroite_rapide: TAction;
+  aEnregistrer: TAction;
+  aGauche: TAction;
+  aGauche_rapide: TAction;
+  aLecture: TAction;
+  aTexte_precedent: TAction;
+  aTexte_suivant: TAction;
+  aTick_ici: TAction;
+  al: TActionList;
   bAjouter_Timing: TButton;
   bEnregistrer: TButton;
   bLecture: TButton;
@@ -91,8 +102,17 @@ type
   Splitter2: TSplitter;
   tPosition: TTimer;
   procedure bAjouter_TimingClick(Sender: TObject);
-  procedure bEnregistrerClick(Sender: TObject);
-  procedure bLectureClick(Sender: TObject);
+  procedure aCaleExecute(Sender: TObject);
+  procedure aClavierUpdate(Sender: TObject);
+  procedure aDroiteExecute(Sender: TObject);
+  procedure aDroite_rapideExecute(Sender: TObject);
+  procedure aEnregistrerExecute(Sender: TObject);
+  procedure aGaucheExecute(Sender: TObject);
+  procedure aGauche_rapideExecute(Sender: TObject);
+  procedure aLectureExecute(Sender: TObject);
+  procedure aTexte_precedentExecute(Sender: TObject);
+  procedure aTexte_suivantExecute(Sender: TObject);
+  procedure aTick_iciExecute(Sender: TObject);
   procedure bOuvrirClick(Sender: TObject);
   procedure bTexte_longClick(Sender: TObject);
   procedure bTick_iciClick(Sender: TObject);
@@ -157,10 +177,14 @@ type
     procedure Arrete_Enregistrement;
     procedure _from_Enregistrement;
     procedure Enregistre( _t: Double);
-    procedure Enregistrement_KeyDown( _Key: Word);
+    function Premier_appui: Boolean;
     procedure Texte_suivant;
+  //Raccourcis clavier
+  private
+    function Saisie_en_cours: Boolean;
   //Liste des textes
   private
+    procedure Place_Index( _dsb: TDockableScrollbox; _i: Integer);
     function iTexte_attendu( _t: Double): Integer;
     procedure dsbTexte_Place( _i: Integer);
     procedure dsbTexte_Centre;
@@ -504,11 +528,6 @@ begin
      cOnde.Invalidate;
 end;
 
-procedure TfTiming_Preparation.bLectureClick(Sender: TObject);
-begin
-     Lecture_Bascule;
-end;
-
 procedure TfTiming_Preparation.bAjouter_TimingClick(Sender: TObject);
 begin
      Ajoute_Timing( seTexte_id.Value, cOnde.Curseur);
@@ -639,11 +658,11 @@ begin
          begin
          cOnde.Curseur:= hAudio.Position;
          cOnde.Suit_Curseur;
-         bLecture.Caption:= 'Arrêt (Espace)';
+         aLecture.Caption:= 'Arrêt (Espace)';
          lCorrection_from_Correction;
          end
      else
-         bLecture.Caption:= 'Lecture (Espace)';
+         aLecture.Caption:= 'Lecture (Espace)';
      lPosition_from_Curseur;
      if not hPrise.En_cours
      then
@@ -704,7 +723,7 @@ begin
      dsbTiming._LectureSeule:= not cbModifier_Liste.Checked;
 end;
 
-procedure TfTiming_Preparation.bEnregistrerClick(Sender: TObject);
+procedure TfTiming_Preparation.aEnregistrerExecute(Sender: TObject);
 begin
      if hPrise.En_cours
      then
@@ -737,6 +756,7 @@ begin
      if not hAudio.En_lecture
      then
          exit;
+     Touche_enfoncee:= False; //le relâchement a pu aller à une autre fenêtre
      hPrise.Demarre( cOnde.Curseur);
      _from_Enregistrement;
 end;
@@ -776,12 +796,11 @@ begin
      Fichier_Audio_Verrouille:= not Libre;
      if Libre
      then
-         bEnregistrer.Caption:= 'Enregistrer'
+         aEnregistrer.Caption:= 'Enregistrer'
      else
-         bEnregistrer.Caption:= 'Arrêter la prise';
+         aEnregistrer.Caption:= 'Arrêter la prise';
      bOuvrir        .Enabled:= Libre;
      cbFichier_Audio.Enabled:= Libre;
-     bLecture       .Enabled:= Libre;
      bTick_ici      .Enabled:= Libre;
      bTexte_long    .Enabled:= Libre;
      cbCalage       .Enabled:= Libre;
@@ -828,23 +847,11 @@ begin
      cOnde.Invalidate;
 end;
 
-procedure TfTiming_Preparation.Enregistrement_KeyDown( _Key: Word);
+//faux pour la répétition automatique d'une touche restée enfoncée
+function TfTiming_Preparation.Premier_appui: Boolean;
 begin
-     if Touche_enfoncee
-     then
-         exit;
+     Result:= not Touche_enfoncee;
      Touche_enfoncee:= True;
-     case _Key
-     of
-       VK_SPACE:
-         Arrete_Enregistrement;
-       VK_DOWN:
-         Texte_suivant;
-       VK_UP:
-         if dsbTexte.Index > 0
-         then
-             dsbTexte.Index:= dsbTexte.Index - 1;
-       end;
 end;
 
 procedure TfTiming_Preparation.Texte_suivant;
@@ -896,12 +903,27 @@ begin
      if (_i < 0) or (_i >= poolTexte.slFiltre.Count)
      then
          exit;
+     Place_Index( dsbTexte, _i);
+end;
+
+//sélection par programme : la ligne prend le focus, on le rend à qui l'avait
+procedure TfTiming_Preparation.Place_Index( _dsb: TDockableScrollbox; _i: Integer);
+var
+   Focus: TWinControl;
+begin
+     Focus:= nil;
+     if Active
+     then
+         Focus:= Screen.ActiveControl;
      try
-        Select_running:= True; //pour désactiver dsbTexteSelect
-        dsbTexte.Index:= _i;
+        Select_running:= True; //pour désactiver dsbTexteSelect et dsbTimingSelect
+        _dsb.Index:= _i;
      finally
             Select_running:= False;
             end;
+     if Assigned( Focus) and Focus.CanFocus
+     then
+         Focus.SetFocus;
 end;
 
 procedure TfTiming_Preparation.dsbTexte_Centre;
@@ -927,9 +949,93 @@ begin
          Arrete_Enregistrement;
 end;
 
+//saisie d'un n° de texte : Entrée et flèches restent à la zone de saisie
+function TfTiming_Preparation.Saisie_en_cours: Boolean;
+begin
+     Result
+     :=
+          seTexte_id.Focused
+       or (cbModifier_Liste.Checked and (Screen.ActiveControl is TCustomEdit));
+end;
+
+//une action désactivée laisse la touche au contrôle qui a le focus
+procedure TfTiming_Preparation.aClavierUpdate( Sender: TObject);
+var
+   Prise: Boolean;
+begin
+     Prise:= hPrise.En_cours;
+     if (Sender = aTexte_suivant) or (Sender = aTexte_precedent)
+     then
+         TAction( Sender).Enabled:= Prise
+     else if Sender = aCale
+     then
+         aCale.Enabled:= cbCalage.Checked and hAudio.En_lecture and not Saisie_en_cours
+     else
+         TAction( Sender).Enabled:= not (Prise or Saisie_en_cours);
+end;
+
+procedure TfTiming_Preparation.aLectureExecute( Sender: TObject);
+begin
+     if hPrise.En_cours
+     then
+         Arrete_Enregistrement
+     else
+         Lecture_Bascule;
+end;
+
+procedure TfTiming_Preparation.aTick_iciExecute( Sender: TObject);
+begin
+     bTick_ici.Click;
+end;
+
+procedure TfTiming_Preparation.aGaucheExecute( Sender: TObject);
+begin
+     Place_Curseur( cOnde.Curseur - 0.01);
+end;
+
+procedure TfTiming_Preparation.aGauche_rapideExecute( Sender: TObject);
+begin
+     Place_Curseur( cOnde.Curseur - 0.1);
+end;
+
+procedure TfTiming_Preparation.aDroiteExecute( Sender: TObject);
+begin
+     Place_Curseur( cOnde.Curseur + 0.01);
+end;
+
+procedure TfTiming_Preparation.aDroite_rapideExecute( Sender: TObject);
+begin
+     Place_Curseur( cOnde.Curseur + 0.1);
+end;
+
+procedure TfTiming_Preparation.aCaleExecute( Sender: TObject);
+begin
+     Cale( tReference);
+end;
+
+procedure TfTiming_Preparation.aTexte_suivantExecute( Sender: TObject);
+begin
+     if Premier_appui
+     then
+         Texte_suivant;
+end;
+
+procedure TfTiming_Preparation.aTexte_precedentExecute( Sender: TObject);
+begin
+     if Premier_appui and (dsbTexte.Index > 0)
+     then
+         dsbTexte.Index:= dsbTexte.Index - 1;
+end;
+
 procedure TfTiming_Preparation.FormKeyUp( Sender: TObject; var Key: Word; Shift: TShiftState);
 begin
      Touche_enfoncee:= False;
+
+     //sous Linux le bouton qui a le focus est cliqué au relâchement de la touche,
+     //même si une action a déjà traité l'appui
+     if (VK_SPACE = Key) or (VK_RETURN = Key)
+     then
+         Key:= 0;
 end;
 
 procedure TfTiming_Preparation.dsbTiming_from_Courant;
@@ -937,12 +1043,7 @@ begin
      if nil = blCourant
      then
          exit;
-     try
-        Select_running:= True; //pour désactiver dsbTimingSelect
-        dsbTiming.Index:= poolTiming.slFiltre.IndexOfObject( blCourant);
-     finally
-            Select_running:= False;
-            end;
+     Place_Index( dsbTiming, poolTiming.slFiltre.IndexOfObject( blCourant));
 end;
 
 procedure TfTiming_Preparation.cOndeClic( _t: Double);
@@ -1059,48 +1160,13 @@ begin
          fPlay.Show;
 end;
 
+//cet évènement passe avant les raccourcis des actions de al : pendant une
+//prise, les touches sans action sont ignorées
 procedure TfTiming_Preparation.FormKeyDown( Sender: TObject; var Key: Word; Shift: TShiftState);
-var
-   Pas: Double;
 begin
-     if hPrise.En_cours
+     if hPrise.En_cours and not (Key in [VK_SPACE, VK_UP, VK_DOWN])
      then
-         begin
-         Enregistrement_KeyDown( Key);
          Key:= 0;
-         exit;
-         end;
-
-     if seTexte_id.Focused //saisie de l'id : Entrée et flèches restent à la zone de saisie
-     then
-         exit;
-     if cbModifier_Liste.Checked and (Screen.ActiveControl is TCustomEdit) //saisie dans la liste
-     then
-         exit;
-
-     if ssShift in Shift
-     then
-         Pas:= 0.1
-     else
-         Pas:= 0.01;
-     case Key
-     of
-       VK_SPACE:
-         Lecture_Bascule;
-       VK_RETURN:
-         bTick_ici.Click;
-       VK_LEFT:
-         Place_Curseur( cOnde.Curseur - Pas);
-       VK_RIGHT:
-         Place_Curseur( cOnde.Curseur + Pas);
-       VK_C:
-         if cbCalage.Checked and hAudio.En_lecture
-         then
-             Cale( tReference);
-       else
-         exit;
-       end;
-     Key:= 0;
 end;
 
 //Configuration dans etc/_Configuration.ini, à côté de l'exécutable (uEXE_INI)
