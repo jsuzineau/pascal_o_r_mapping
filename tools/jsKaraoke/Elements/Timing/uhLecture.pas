@@ -37,6 +37,7 @@ uses
     ublTexte,
     ublTiming,
     upoolTiming,
+    uhMorceaux,
  Classes, SysUtils, ExtCtrls;
 
 type
@@ -73,6 +74,11 @@ type
   public
     property blPlay    : TblTiming read FblPlay;
     property blPlay_old: TblTiming read FblPlay_old;
+  //Morceaux
+  private
+    FMorceaux: ThMorceaux;
+  public
+    property Morceaux: ThMorceaux read FMorceaux;
   //Déplacement dans toute la durée
   private
     FDuree: TDateTime;
@@ -102,7 +108,10 @@ type
     procedure Enregistre( _blTexte: TblTexte);
   //Notification
   public
-    OnPlace: TLecture_Place_Event;
+    OnPlace : TLecture_Place_Event;
+    OnCharge: TNotifyEvent; //Duree et Morceaux relus
+  private
+    procedure Notifie_Charge;
   end;
 
 implementation
@@ -118,10 +127,12 @@ begin
      FDuree:= 0;
      FEnregistrement:= False;
      slTiming:= TslTiming.Create( ClassName+'.slTiming');
+     FMorceaux:= ThMorceaux.Create;
      I:= nil;
      FblPlay    := nil;
      FblPlay_old:= nil;
-     OnPlace:= nil;
+     OnPlace := nil;
+     OnCharge:= nil;
 
      t:= TTimer.Create( nil);
      t.Enabled := False;
@@ -134,6 +145,7 @@ begin
      t.Enabled:= False;
      FreeAndNil( t);
      FreeAndNil( I);
+     FreeAndNil( FMorceaux);
      FreeAndNil( slTiming);
      inherited;
 end;
@@ -177,6 +189,15 @@ begin
      poolTiming.ToutCharger( slTiming);
      poolTiming.TrierListe( slTiming);
      Duree_from_slTiming;
+     Morceaux.Charge( slTiming);
+     Notifie_Charge;
+end;
+
+procedure ThLecture.Notifie_Charge;
+begin
+     if Assigned( OnCharge)
+     then
+         OnCharge( Self);
 end;
 
 //les timings supprimés depuis le chargement ne sont plus dans le filtre du pool
@@ -345,11 +366,13 @@ begin
      FblPlay    := nil;
      FblPlay_old:= nil;
      slTiming.Clear;
+     Morceaux.Vide;
      FDuree:= 0;
      FEnregistrement:= True;
      Fige:= False;
      FStart:= Now;
      poolTiming.Vider_table;
+     Notifie_Charge;
 end;
 
 procedure ThLecture.Enregistre( _blTexte: TblTexte);

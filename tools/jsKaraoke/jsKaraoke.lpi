@@ -237,6 +237,10 @@
         <Filename Value="Audio/ucOnde.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>
+      <Unit>
+        <Filename Value="Elements/Timing/uhMorceaux.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
     </Units>
   </ProjectOptions>
   <CompilerOptions>

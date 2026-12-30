@@ -141,10 +141,69 @@ object fTiming: TfTiming
         Layout = tlCenter
       end
     end
-    object pJauge: TPanel
+    object pMorceau: TPanel
       Left = 1
       Height = 35
       Top = 66
+      Width = 768
+      Align = alTop
+      AutoSize = True
+      ClientHeight = 35
+      ClientWidth = 768
+      TabOrder = 5
+      object lMorceau: TLabel
+        Left = 7
+        Height = 33
+        Top = 1
+        Width = 50
+        Align = alLeft
+        BorderSpacing.Left = 6
+        BorderSpacing.Right = 3
+        Caption = 'Morceau'
+        Layout = tlCenter
+      end
+      object bPrecedent: TButton
+        Left = 63
+        Height = 27
+        Top = 4
+        Width = 78
+        Align = alLeft
+        AutoSize = True
+        BorderSpacing.Around = 3
+        Caption = 'Précédent'
+        TabOrder = 0
+        OnClick = bPrecedentClick
+      end
+      object cbMorceau: TComboBox
+        Left = 144
+        Height = 23
+        Top = 4
+        Width = 545
+        Align = alClient
+        BorderSpacing.Around = 3
+        DropDownCount = 30
+        ItemHeight = 15
+        Style = csDropDownList
+        TabOrder = 1
+        OnSelect = cbMorceauSelect
+      end
+      object bSuivant: TButton
+        Left = 692
+        Height = 27
+        Top = 4
+        Width = 72
+        Align = alRight
+        AutoSize = True
+        BorderSpacing.Around = 3
+        Caption = 'Suivant'
+        TabOrder = 2
+        OnClick = bSuivantClick
+      end
+    end
+    object pJauge: TPanel
+      Left = 1
+      Height = 35
+      Top = 101
       Width = 768
       Align = alTop
       AutoSize = True
@@ -185,18 +244,20 @@ object fTiming: TfTiming
         BorderSpacing.Around = 4
         Duree = 0
         Position = 0
+        ParentShowHint = False
+        ShowHint = True
         OnDeplace = cJaugeDeplace
         TabOrder = 1
       end
     end
     object dsb: TDockableScrollbox
       Left = 1
-      Height = 349
-      Top = 101
+      Height = 314
+      Top = 136
       Width = 455
       Align = alClient
       Caption = 'dsb'
-      ClientHeight = 349
+      ClientHeight = 314
       ClientWidth = 455
       TabOrder = 1
       HauteurLigne = 24
@@ -209,8 +270,8 @@ object fTiming: TfTiming
     end
     object Panel4: TPanel
       Left = 456
-      Height = 349
-      Top = 101
+      Height = 314
+      Top = 136
       Width = 5
       Align = alRight
       Color = clLime
@@ -220,8 +281,8 @@ object fTiming: TfTiming
     end
     object Splitter2: TSplitter
       Left = 461
-      Height = 349
-      Top = 101
+      Height = 314
+      Top = 136
       Width = 5
       Align = alRight
       Color = clLime
@@ -230,12 +291,12 @@ object fTiming: TfTiming
     end
     object dsbTiming: TDockableScrollbox
       Left = 466
-      Height = 349
-      Top = 101
+      Height = 314
+      Top = 136
       Width = 303
       Align = alRight
       Caption = 'dsbTiming'
-      ClientHeight = 349
+      ClientHeight = 314
       ClientWidth = 303
       TabOrder = 4
       HauteurLigne = 24

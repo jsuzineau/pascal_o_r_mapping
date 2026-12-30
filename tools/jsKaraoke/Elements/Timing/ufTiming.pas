@@ -35,6 +35,7 @@ uses
     upoolTiming,
 
     uhLecture,
+    uhMorceaux,
 
     //Pascal_uf_pc_uses_pas_aggregation
 
@@ -64,18 +65,23 @@ type
    bRecord: TButton;
    bfPlay: TButton;
    bPause: TButton;
+   bPrecedent: TButton;
+   bSuivant: TButton;
    bFin: TButton;
    cbAccrocher_Timing: TCheckBox;
    cb: TComboBox;
+   cbMorceau: TComboBox;
    cJauge: TcJauge_Temps;
    cbTiming_modifiable: TCheckBox;
     dsb: TDockableScrollbox;
     dsbTiming: TDockableScrollbox;
     Label3: TLabel;
+    lMorceau: TLabel;
     lPosition: TLabel;
     lStart: TLabel;
     Panel1: TPanel;
     pJauge: TPanel;
+    pMorceau: TPanel;
     pTop: TPanel;
     Panel4: TPanel;
     Splitter2: TSplitter;
@@ -88,7 +94,10 @@ type
     procedure bfPlayClick(Sender: TObject);
     procedure bPauseClick(Sender: TObject);
     procedure bPlayClick(Sender: TObject);
+    procedure bPrecedentClick(Sender: TObject);
     procedure bRecordClick(Sender: TObject);
+    procedure bSuivantClick(Sender: TObject);
+    procedure cbMorceauSelect(Sender: TObject);
     procedure cbSelect(Sender: TObject);
     procedure cbTiming_modifiableChange(Sender: TObject);
     procedure cJaugeDeplace(_t: TDateTime);
@@ -125,6 +134,11 @@ type
   private
     procedure Va_a( _t: TDateTime);
     procedure _from_Position;
+  //Morceaux
+  private
+    procedure hLectureCharge( Sender: TObject);
+    procedure Va_a_Morceau( _i: Integer);
+    procedure cbMorceau_from_Position;
   //Timing modifiable
   private
     procedure _from_cbTiming_modifiable;
@@ -161,7 +175,8 @@ begin
      Select_running:= False;
      Hauteur_police_normale:= 0;
      hLecture:= ThLecture.Create;
-     hLecture.OnPlace:= @hLecturePlace;
+     hLecture.OnPlace := @hLecturePlace;
+     hLecture.OnCharge:= @hLectureCharge;
      fPlay.pOnShow:= @fPlayShow;
 end;
 
@@ -243,6 +258,72 @@ begin
      bPause.Caption
      :=
        IfThen( hLecture.En_cours or (hLecture.Temps = 0), 'Pause', 'Continue');
+     cbMorceau_from_Position;
+end;
+
+//table des matières: liste déroulante et taquets de la jauge
+procedure TfTiming.hLectureCharge( Sender: TObject);
+var
+   i: Integer;
+   M: TMorceau;
+begin
+     cJauge.Taquets_Vide;
+     cbMorceau.Items.BeginUpdate;
+     try
+        cbMorceau.Items.Clear;
+        for i:= 0 to hLecture.Morceaux.Count-1
+        do
+          begin
+          M:= hLecture.Morceaux[i];
+          cJauge.Taquets_Ajoute( M.t, M.Titre);
+          cbMorceau.Items.Add( FormatDateTime( 'hh:nn:ss', M.t)+'  '+M.Titre);
+          end;
+     finally
+            cbMorceau.Items.EndUpdate;
+            end;
+     cbMorceau_from_Position;
+end;
+
+procedure TfTiming.Va_a_Morceau( _i: Integer);
+begin
+     if (_i < 0) or (_i >= hLecture.Morceaux.Count)
+     then
+         exit;
+     Va_a( hLecture.Morceaux[ _i].t);
+end;
+
+procedure TfTiming.cbMorceau_from_Position;
+var
+   i: Integer;
+   Actif: Boolean;
+begin
+     i:= hLecture.Morceaux.Index_from_t( hLecture.Temps);
+     Actif:= (i >= 0) and not hLecture.Enregistrement;
+     cbMorceau .Enabled:= Actif;
+     bPrecedent.Enabled:= Actif;
+     bSuivant  .Enabled:= Actif and (i < hLecture.Morceaux.Count-1);
+
+     if cbMorceau.DroppedDown //choix en cours
+     then
+         exit;
+     if cbMorceau.ItemIndex <> i
+     then
+         cbMorceau.ItemIndex:= i;
+end;
+
+procedure TfTiming.cbMorceauSelect(Sender: TObject);
+begin
+     Va_a_Morceau( cbMorceau.ItemIndex);
+end;
+
+procedure TfTiming.bPrecedentClick(Sender: TObject);
+begin
+     Va_a_Morceau( hLecture.Morceaux.Precedent_from_t( hLecture.Temps));
+end;
+
+procedure TfTiming.bSuivantClick(Sender: TObject);
+begin
+     Va_a_Morceau( hLecture.Morceaux.Index_from_t( hLecture.Temps)+1);
 end;
 
 procedure TfTiming.tPositionTimer(Sender: TObject);
