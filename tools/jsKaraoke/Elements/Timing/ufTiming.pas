@@ -119,10 +119,8 @@ type
   //Lecture
   private
     hLecture: ThLecture;
-    Hauteur_police_normale: Integer; //0 si la police n'est pas réduite
     procedure hLecturePlace( _bl, _blOld: TblTiming);
     procedure Listes_from_( _bl: TblTiming);
-    procedure Cas_particulier_420( _bl: TblTiming);
   //Fichier audio
   private
     hFichier_Audio: ThFichier_Audio;
@@ -174,7 +172,6 @@ begin
      dsbTiming._LectureSeule:= True; //les timings se modifient dans TfTiming_Preparation
      //Pascal_uf_pc_initialisation_pas_Aggregation
      Select_running:= False;
-     Hauteur_police_normale:= 0;
      hLecture:= ThLecture.Create;
      hLecture.OnPlace := @hLecturePlace;
      hLecture.OnCharge:= @hLectureCharge;
@@ -402,7 +399,6 @@ end;
 procedure TfTiming.hLecturePlace( _bl, _blOld: TblTiming);
 begin
      fPlay._from( _bl, _blOld);
-     Cas_particulier_420( _bl);
 
      if cJauge.Glisse //listes trop lentes à redessiner, mises à jour au relâchement
      then
@@ -423,33 +419,6 @@ begin
      finally
             Select_running:= False;
             end;
-end;
-
-//Texte non lié à l'audio, à traiter plus tard de façon séparée
-procedure TfTiming.Cas_particulier_420( _bl: TblTiming);
-  procedure Police( _Hauteur: Integer);
-  begin
-       fPlay.mCyrillique      .Font.Height:= _Hauteur;
-       fPlay.mFrancais        .Font.Height:= _Hauteur;
-       fPlay.mTranslitteration.Font.Height:= _Hauteur;
-  end;
-begin
-     if _bl.Texte_id = 420
-     then
-         begin
-         if 0 = Hauteur_police_normale
-         then
-             Hauteur_police_normale:= fPlay.mCyrillique.Font.Height;
-         fPlay.mCyrillique      .Font.Size:= 20;
-         fPlay.mFrancais        .Font.Size:= 20;
-         fPlay.mTranslitteration.Font.Size:= 20;
-         end
-     else if 0 <> Hauteur_police_normale
-     then
-         begin
-         Police( Hauteur_police_normale);
-         Hauteur_police_normale:= 0;
-         end;
 end;
 
 function TfTiming.Execute: Boolean;

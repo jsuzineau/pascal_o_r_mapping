@@ -41,7 +41,8 @@ type
     pOnShow: TAbonnement_Objet_Proc;
     procedure _from( _bl, _blOld:TblTiming);
   //Format d'affichage
-  //fpf_Zoom      : 16:9, mémos, taille de police fixe (caméra virtuelle Zoom)
+  //fpf_Zoom      : 16:9, mémos, police de la conception, réduite seulement
+  //                dans le mémo dont le texte est trop long (caméra virtuelle Zoom)
   //fpf_Smartphone: 9:16, texte dessiné avec la plus grande police qui tient
   private
     FFormat_affichage: TfPlay_Format;
@@ -51,6 +52,12 @@ type
     procedure Dimensionne_Smartphone;
   public
     property Format_affichage: TfPlay_Format read FFormat_affichage write SetFormat_affichage;
+  //Rendu Zoom : police ajustée mémo par mémo
+  private
+    Hauteur_police_zoom: Integer; //hauteur normale, celle de la conception
+    function  Tient_zoom( _Texte: String; _Hauteur_police: Integer): Boolean;
+    procedure Ajuste_police_memo( _m: TMemo; _Texte: String);
+    procedure Ajuste_polices_zoom;
   //Rendu smartphone
   private
     pb: TPaintBox;
@@ -86,6 +93,8 @@ implementation
 
 const
      Flags_texte= DT_CENTER or DT_WORDBREAK or DT_NOPREFIX;
+     Marge_zoom              = 8; //marges internes des mémos
+     Hauteur_police_zoom_mini= 8;
 
 function fPlay_Textes_from_( _bl: TblTiming): TfPlay_Textes;
 var
@@ -113,6 +122,7 @@ begin
      FFormat_affichage:= fpf_Zoom;
      Zoom_Bounds:= Rect( 0, 0, 0, 0);
      Hauteur_police:= 32;
+     Hauteur_police_zoom:= Abs( mCyrillique.Font.Height);
 
      Mesure:= TBitmap.Create;
      Mesure.SetSize( 1, 1);
@@ -151,6 +161,38 @@ begin
      m_Height:= ClientHeight div 3;
      mCyrillique.Height:= m_Height;
      mFrancais  .Height:= m_Height;
+     Ajuste_polices_zoom;
+end;
+
+//vrai si _Texte tient en entier dans un mémo (un tiers de la fenêtre)
+function TfPlay.Tient_zoom( _Texte: String; _Hauteur_police: Integer): Boolean;
+var
+   Largeur, Largeur_texte, Hauteur: Integer;
+begin
+     Police( Mesure.Canvas, _Hauteur_police);
+     Largeur:= ClientWidth - Marge_zoom;
+     Hauteur:= Hauteur_bloc( Mesure.Canvas, _Texte, Largeur, Largeur_texte);
+     Result:=     (Hauteur       <= ClientHeight div 3)
+              and (Largeur_texte <= Largeur           );
+end;
+
+//hauteur normale, réduite seulement si _Texte est trop long
+procedure TfPlay.Ajuste_police_memo( _m: TMemo; _Texte: String);
+var
+   H: Integer;
+begin
+     H:= Hauteur_police_zoom;
+     while (H > Hauteur_police_zoom_mini) and not Tient_zoom( _Texte, H)
+     do
+       H:= H - 1;
+     _m.Font.Height:= -H;
+end;
+
+procedure TfPlay.Ajuste_polices_zoom;
+begin
+     Ajuste_police_memo( mCyrillique      , Textes[0]);
+     Ajuste_police_memo( mTranslitteration, Textes[1]);
+     Ajuste_police_memo( mFrancais        , Textes[2]);
 end;
 
 procedure TfPlay.Dimensionne_Smartphone;
@@ -210,6 +252,10 @@ var
 begin
      T_OK    := T_from_( _bl   , blT    );
      T_Old_OK:= T_from_( _blOld, blT_Old);
+     Textes:= fPlay_Textes_from_( _bl);
+     if fpf_Zoom = Format_affichage
+     then
+         Ajuste_polices_zoom;
 
      mTranslitteration.Lines.Clear;
      mFrancais        .Lines.Clear;
@@ -224,7 +270,6 @@ begin
      //if T_Old_OK then mCyrillique.Lines.Add( blT_Old.Cyrillique);
      if T_OK     then mCyrillique.Lines.Add( blT    .Cyrillique);
 
-     Textes:= fPlay_Textes_from_( _bl);
      if fpf_Smartphone <> Format_affichage
      then
          exit;
