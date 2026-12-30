@@ -64,7 +64,6 @@ type
    al: TActionList;
    bDebut: TButton;
    bPlay: TButton;
-   bRecord: TButton;
    bfPlay: TButton;
    bPause: TButton;
    bPrecedent: TButton;
@@ -75,14 +74,11 @@ type
    cbFichier_Audio: TComboBox;
    cbMorceau: TComboBox;
    cJauge: TcJauge_Temps;
-   cbTiming_modifiable: TCheckBox;
     dsb: TDockableScrollbox;
     dsbTiming: TDockableScrollbox;
-    Label3: TLabel;
     lFichier_Audio: TLabel;
     lMorceau: TLabel;
     lPosition: TLabel;
-    lStart: TLabel;
     Panel1: TPanel;
     pJauge: TPanel;
     pFichier_Audio: TPanel;
@@ -100,13 +96,10 @@ type
     procedure bPauseClick(Sender: TObject);
     procedure bPlayClick(Sender: TObject);
     procedure bPrecedentClick(Sender: TObject);
-    procedure bRecordClick(Sender: TObject);
     procedure bSuivantClick(Sender: TObject);
     procedure cbMorceauSelect(Sender: TObject);
     procedure cbSelect(Sender: TObject);
-    procedure cbTiming_modifiableChange(Sender: TObject);
     procedure cJaugeDeplace(_t: TDateTime);
-    procedure dsbSelect(Sender: TObject);
     procedure dsbTimingSelect(Sender: TObject);
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
@@ -120,10 +113,6 @@ type
   //Rafraichissement
   protected
     procedure _from_pool;
-  //Texte
-  private
-    blTexte: TblTexte;
-    procedure _from_Texte;
   //Select
   private
     Select_running: Boolean;
@@ -131,7 +120,6 @@ type
   private
     hLecture: ThLecture;
     Hauteur_police_normale: Integer; //0 si la police n'est pas réduite
-    procedure lStart_from_Start;
     procedure hLecturePlace( _bl, _blOld: TblTiming);
     procedure Listes_from_( _bl: TblTiming);
     procedure Cas_particulier_420( _bl: TblTiming);
@@ -141,10 +129,8 @@ type
     procedure hFichier_AudioLibere( Sender: TObject);
     procedure hFichier_AudioChange( Sender: TObject);
     procedure Texte_debut;
-    function Efface_Timings: Boolean;
   //Liste des timings
   private
-    dsbTiming_Count: Integer; //nombre de timings affichés
     procedure dsbTiming_from_pool;
   //Jauge de position dans toute la durée
   private
@@ -155,9 +141,6 @@ type
     procedure hLectureCharge( Sender: TObject);
     procedure Va_a_Morceau( _i: Integer);
     procedure cbMorceau_from_Position;
-  //Timing modifiable
-  private
-    procedure _from_cbTiming_modifiable;
   //fPlay
   private
     procedure fPlayShow;
@@ -188,10 +171,10 @@ begin
      dsbTiming.Classe_dockable:= TdkTiming_display;
      dsbTiming.Classe_Elements:= TblTiming;
      dsbTiming.Caption:= ''; //visible quand la liste est vide
+     dsbTiming._LectureSeule:= True; //les timings se modifient dans TfTiming_Preparation
      //Pascal_uf_pc_initialisation_pas_Aggregation
      Select_running:= False;
      Hauteur_police_normale:= 0;
-     dsbTiming_Count:= 0;
      hLecture:= ThLecture.Create;
      hLecture.OnPlace := @hLecturePlace;
      hLecture.OnCharge:= @hLectureCharge;
@@ -207,37 +190,6 @@ begin
      FreeAndNil( hFichier_Audio);
      FreeAndNil( hLecture);
      inherited;
-end;
-
-procedure TfTiming.dsbSelect(Sender: TObject);
-var
-   iDockable: Integer;
-   dk: TDockable;
-begin
-     if not cbTiming_modifiable.Checked
-     then
-         exit;
-
-     if Select_running
-     then
-         exit;
-
-     try
-        Select_running:= True;
-        dsb.Get_bl( blTexte);
-        _from_Texte;
-        dsb.Center_Index_Visible( dsb.Index);
-        iDockable:= dsb.iDockable_from_Index( dsb.Index);
-        dsb.Get_Dockable( iDockable, dk);
-        if Assigned( dk)
-        then
-            dk.Do_DockableScrollbox_Selection;
-
-        hLecture.Enregistre( blTexte);
-        //dsbTiming est mise à jour au Play : trop lent ici, les ticks seraient décalés
-     finally
-            Select_running:= False;
-            end;
 end;
 
 procedure TfTiming.dsbTimingSelect(Sender: TObject);
@@ -264,15 +216,11 @@ end;
 procedure TfTiming.Va_a( _t: TDateTime);
 begin
      hLecture.Va_a( _t);
-     lStart_from_Start;
      _from_Position;
 end;
 
 procedure TfTiming._from_Position;
 begin
-     cJauge.Enabled := not hLecture.Enregistrement;
-     bDebut.Enabled := not hLecture.Enregistrement;
-     bPause.Enabled := not hLecture.Enregistrement;
      cJauge.Duree   := hLecture.Duree;
      cJauge.Position:= hLecture.Temps;
      lPosition.Caption:=  FormatDateTime( 'hh:nn:ss', hLecture.Temps)
@@ -282,7 +230,7 @@ begin
      :=
        IfThen( hLecture.En_cours or (hLecture.Temps = 0), 'Pause', 'Continue');
      cbMorceau_from_Position;
-     cbFichier_Audio.Enabled:= not hLecture.Enregistrement;
+     cbFichier_Audio.Enabled:= not Fichier_Audio_Verrouille;
 end;
 
 //table des matières: liste déroulante et taquets de la jauge
@@ -322,7 +270,7 @@ var
    Actif: Boolean;
 begin
      i:= hLecture.Morceaux.Index_from_t( hLecture.Temps);
-     Actif:= (i >= 0) and not hLecture.Enregistrement;
+     Actif:= i >= 0;
      cbMorceau .Enabled:= Actif;
      bPrecedent.Enabled:= Actif;
      bSuivant  .Enabled:= Actif and (i < hLecture.Morceaux.Count-1);
@@ -360,21 +308,14 @@ begin
      Va_a( 0);
 end;
 
-procedure TfTiming.lStart_from_Start;
-begin
-     lStart.Caption:= FormatDateTime( 'hh:nn:ss', hLecture.Start);
-end;
-
 procedure TfTiming.aPlusExecute(Sender: TObject);
 begin
      hLecture.Decale( (1/3600)/24);
-     lStart_from_Start;
 end;
 
 procedure TfTiming.aMoinsExecute(Sender: TObject);
 begin
      hLecture.Decale( -(1/3600)/24);
-     lStart_from_Start;
 end;
 
 procedure TfTiming.bFinClick(Sender: TObject);
@@ -391,22 +332,13 @@ end;
 procedure TfTiming.bPauseClick(Sender: TObject);
 begin
      hLecture.Pause_Continue;
-     lStart_from_Start;
      _from_Position;
-end;
-
-procedure TfTiming.bRecordClick(Sender: TObject);
-begin
-     if not Efface_Timings
-     then
-         exit;
-     hLecture.Enregistrement_Demarre;
-     lStart_from_Start;
 end;
 
 //les timings du fichier audio courant vont être détruits
 procedure TfTiming.hFichier_AudioLibere( Sender: TObject);
 begin
+     hLecture.Libere;
      dsbTiming.sl:= nil;
 end;
 
@@ -433,36 +365,11 @@ begin
      then
          exit;
      try
-        Select_running:= True; //pour désactiver TfTiming.dsbSelect(Sender: TObject);
+        Select_running:= True; //pour désactiver dsbTimingSelect
         dsb.Index:= poolTexte.slFiltre.IndexOfObject( poolTexte.Get( bl.Texte_id_debut));
      finally
             Select_running:= False;
             end;
-end;
-
-//avant un enregistrement, seulement pour le fichier audio courant
-function TfTiming.Efface_Timings: Boolean;
-var
-   bl: TblFichier_Audio;
-begin
-     bl:= Fichier_Audio_Courant;
-     Result:= Assigned( bl);
-     if not Result
-     then
-         exit;
-     if poolTiming.slFiltre.Count > 0
-     then
-         Result
-         :=
-           mrYes
-           =
-           MessageDlg( Format( 'Enregistrer à nouveau « %s » ?'#13#10
-                               +'Ses %d temps actuels seront effacés.',
-                               [bl.Libelle, poolTiming.slFiltre.Count]),
-                       mtConfirmation, [mbYes, mbNo], 0);
-     if Result
-     then
-         poolTiming.Vide_Fichier_Audio;
 end;
 
 procedure TfTiming.dsbTiming_from_pool;
@@ -472,7 +379,6 @@ begin
         poolTiming.TrierFiltre;
         dsbTiming.sl:= nil;
         dsbTiming.sl:= poolTiming.slFiltre;
-        dsbTiming_Count:= poolTiming.slFiltre.Count;
      finally
             Select_running:= False;
             end;
@@ -483,20 +389,6 @@ begin
      udkTexte_display_1_Field:= cb.Text;
 end;
 
-procedure TfTiming.cbTiming_modifiableChange(Sender: TObject);
-begin
-     _from_cbTiming_modifiable;
-end;
-
-procedure TfTiming._from_cbTiming_modifiable;
-begin
-     udkTiming_display_Modifiable:= cbTiming_modifiable.Checked;
-     //pTop.AutoSize: la deuxième ligne disparaît avec ses contrôles
-     bRecord.Visible:= udkTiming_display_Modifiable;
-     Label3 .Visible:= udkTiming_display_Modifiable;
-     lStart .Visible:= udkTiming_display_Modifiable;
-end;
-
 procedure TfTiming.fPlayShow;
 begin
      Caption:= Format( '%s: fPlay - %d x %d',[ClassName,fPlay.ClientWidth,fPlay.ClientHeight]);
@@ -504,11 +396,7 @@ end;
 
 procedure TfTiming.bPlayClick(Sender: TObject);
 begin
-     if dsbTiming_Count <> poolTiming.slFiltre.Count
-     then
-         dsbTiming_from_pool;
      hLecture.Demarre;
-     lStart_from_Start;
 end;
 
 procedure TfTiming.hLecturePlace( _bl, _blOld: TblTiming);
@@ -525,7 +413,7 @@ end;
 procedure TfTiming.Listes_from_( _bl: TblTiming);
 begin
      try
-        Select_running:= True; //pour désactiver TfTiming.dsbSelect(Sender: TObject);
+        Select_running:= True; //pour désactiver dsbTimingSelect
 
         dsb.Index:= poolTexte.slFiltre.IndexOfObject( _bl.Texte_bl);
 
@@ -566,7 +454,6 @@ end;
 
 function TfTiming.Execute: Boolean;
 begin
-     _from_cbTiming_modifiable;
      pool.ToutCharger;
      _from_pool;
 
@@ -589,13 +476,6 @@ procedure TfTiming._from_pool;
 begin
      dsb.sl:= pool.slFiltre;
      //dsb.sl:= pool.T;
-end;
-
-procedure TfTiming._from_Texte;
-begin
-     Champs_Affecte( blTexte,[ ]);//laissé vide pour l'instant
-
-     //Pascal_uf_pc_charge_pas_Aggregation
 end;
 
 procedure TfTiming.FormShow(Sender: TObject);

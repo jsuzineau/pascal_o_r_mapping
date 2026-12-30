@@ -63,6 +63,9 @@ type
     OnChange: TNotifyEvent; //autre fichier audio, ou timings effacés
   end;
 
+var
+   Fichier_Audio_Verrouille: Boolean= False; //enregistrement en cours, pas de changement
+
 procedure Fichier_Audio_Initialise;
 procedure Fichier_Audio_Choisit( _bl: TblFichier_Audio);
 function  Fichier_Audio_Courant: TblFichier_Audio;

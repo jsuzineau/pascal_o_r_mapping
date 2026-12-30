@@ -242,6 +242,10 @@
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
+        <Filename Value="Elements/Timing/uhPrise.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
         <Filename Value="Elements/Fichier_Audio/ublFichier_Audio.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>

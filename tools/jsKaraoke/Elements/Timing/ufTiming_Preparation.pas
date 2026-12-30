@@ -33,10 +33,13 @@ uses
     ublFichier_Audio,
     upoolFichier_Audio,
     uhFichier_Audio,
+    uhPrise,
     ublTexte,
     upoolTexte,
     ublTiming,
     upoolTiming,
+    uDockable,
+    udkTexte_display_1,
     udkTiming_display,
     uOnde,
     ucOnde,
@@ -61,13 +64,16 @@ type
  =
   class(TForm)
   bAjouter_Timing: TButton;
+  bEnregistrer: TButton;
   bLecture: TButton;
   bOuvrir: TButton;
   bTexte_long: TButton;
   bTick_ici: TButton;
   cbCalage: TCheckBox;
+  cbModifier_Liste: TCheckBox;
   cbFichier_Audio: TComboBox;
   cbSmartphone: TCheckBox;
+  dsbTexte: TDockableScrollbox;
   dsbTiming: TDockableScrollbox;
   lAide: TLabel;
   lAjout: TLabel;
@@ -82,17 +88,23 @@ type
   sbOnde: TScrollBar;
   seTexte_id: TSpinEdit;
   Splitter1: TSplitter;
+  Splitter2: TSplitter;
   tPosition: TTimer;
   procedure bAjouter_TimingClick(Sender: TObject);
+  procedure bEnregistrerClick(Sender: TObject);
   procedure bLectureClick(Sender: TObject);
   procedure bOuvrirClick(Sender: TObject);
   procedure bTexte_longClick(Sender: TObject);
   procedure bTick_iciClick(Sender: TObject);
   procedure cbSmartphoneChange(Sender: TObject);
+  procedure cbModifier_ListeChange(Sender: TObject);
+  procedure dsbTexteSelect(Sender: TObject);
   procedure dsbTimingSelect(Sender: TObject);
+  procedure FormClose(Sender: TObject; var CloseAction: TCloseAction);
   procedure FormCreate(Sender: TObject);
   procedure FormDestroy(Sender: TObject);
   procedure FormKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
+  procedure FormKeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
   procedure sbOndeScroll(Sender: TObject; ScrollCode: TScrollCode;
    var ScrollPos: Integer);
   procedure seTexte_idChange(Sender: TObject);
@@ -137,6 +149,21 @@ type
     procedure Suit_Timing;
     procedure Timing_from_t( _t: Double; out _bl, _blPrecedent: TblTiming);
     procedure dsbTiming_from_Courant;
+  //Enregistrement : un timing à chaque texte sélectionné pendant l'écoute
+  private
+    hPrise: ThPrise;
+    Touche_enfoncee: Boolean; //pour ignorer la répétition automatique
+    procedure Demarre_Enregistrement;
+    procedure Arrete_Enregistrement;
+    procedure _from_Enregistrement;
+    procedure Enregistre( _t: Double);
+    procedure Enregistrement_KeyDown( _Key: Word);
+    procedure Texte_suivant;
+  //Liste des textes
+  private
+    function iTexte_attendu( _t: Double): Integer;
+    procedure dsbTexte_Place( _i: Integer);
+    procedure dsbTexte_Centre;
   //Ticks
   private
     procedure Modifie_Tick( _bl: TblTiming; _t: Double);
@@ -208,6 +235,14 @@ begin
      dsbTiming.Classe_dockable:= TdkTiming_display;
      dsbTiming.Classe_Elements:= TblTiming;
 
+     dsbTiming.Caption:= ''; //visible quand la liste est vide
+     dsbTiming._LectureSeule:= True;
+
+     dsbTexte.Classe_dockable:= TdkTexte_display_1;
+     dsbTexte.Classe_Elements:= TblTexte;
+     hPrise:= ThPrise.Create;
+     Touche_enfoncee:= False;
+
      hFichier_Audio:= ThFichier_Audio.Create( cbFichier_Audio);
      hFichier_Audio.OnLibere:= @hFichier_AudioLibere;
      hFichier_Audio.OnChange:= @hFichier_AudioChange;
@@ -217,6 +252,7 @@ procedure TfTiming_Preparation.FormDestroy(Sender: TObject);
 begin
      tPosition.Enabled:= False;
      FreeAndNil( hFichier_Audio);
+     FreeAndNil( hPrise);
      hAudio.Arrete;
      Annule_Calcul;
      cOnde.Onde:= nil;
@@ -229,6 +265,7 @@ begin
      poolTiming.ToutCharger;
      poolTiming.TrierFiltre;
      cOnde.slTiming:= poolTiming.slFiltre;
+     dsbTexte.sl:= poolTexte.slFiltre;
      hFichier_Audio._from_pool;
      Show;
 
@@ -270,6 +307,7 @@ begin
      then
          exit;
 
+     dsbTexte_Place( iTexte_attendu( cOnde.Curseur));
      seTexte_id.Value:= bl.Texte_id_debut;
      lTexte_Ajout_from_seTexte_id;
 
@@ -607,7 +645,12 @@ begin
      else
          bLecture.Caption:= 'Lecture (Espace)';
      lPosition_from_Curseur;
-     Suit_Timing;
+     if not hPrise.En_cours
+     then
+         Suit_Timing
+     else if not hAudio.En_lecture //fin du fichier
+     then
+         Arrete_Enregistrement;
 end;
 
 //dernier timing dont le tick est atteint, et celui qui le précède
@@ -649,7 +692,244 @@ begin
      blCourant:= bl;
      fPlay._from( bl, blPrecedent);
      dsbTiming_from_Courant;
+     if Assigned( bl)
+     then
+         dsbTexte_Place( poolTexte.slFiltre.IndexOfObject( bl.Texte_bl));
      seTexte_id_from_Courant;
+end;
+
+//n° de texte et corbeilles de la liste des timings
+procedure TfTiming_Preparation.cbModifier_ListeChange(Sender: TObject);
+begin
+     dsbTiming._LectureSeule:= not cbModifier_Liste.Checked;
+end;
+
+procedure TfTiming_Preparation.bEnregistrerClick(Sender: TObject);
+begin
+     if hPrise.En_cours
+     then
+         Arrete_Enregistrement
+     else
+         Demarre_Enregistrement;
+end;
+
+//lance l'écoute depuis le curseur, ou continue celle en cours
+procedure TfTiming_Preparation.Demarre_Enregistrement;
+var
+   iTexte: Integer;
+begin
+     if '' = hAudio.NomFichier
+     then
+         begin
+         ShowMessage( 'Indiquez d''abord le fichier audio par « Ouvrir audio... »');
+         exit;
+         end;
+     cbCalage        .Checked:= False;
+     cbModifier_Liste.Checked:= False;
+     iTexte:= iTexte_attendu( cOnde.Curseur);
+     if iTexte > 0
+     then
+         Dec( iTexte); //un cran de molette enregistre le texte attendu
+     dsbTexte_Place( iTexte);
+     if not hAudio.En_lecture
+     then
+         Lecture_Bascule;
+     if not hAudio.En_lecture
+     then
+         exit;
+     hPrise.Demarre( cOnde.Curseur);
+     _from_Enregistrement;
+end;
+
+procedure TfTiming_Preparation.Arrete_Enregistrement;
+var
+   Nb: Integer;
+   Garde: Boolean;
+begin
+     hAudio.Arrete;
+     cOnde.Curseur:= hAudio.Position;
+     Nb:= hPrise.Arrete( cOnde.Curseur);
+     Garde:= True;
+     if Nb > 0
+     then
+         Garde
+         :=
+           mrYes
+           =
+           MessageDlg( Format( 'Remplacer les %d anciens temps de ce passage par les %d nouveaux ?'#13#10
+                               +'Non : les nouveaux temps sont abandonnés.',
+                               [Nb, hPrise.Count]),
+                       mtConfirmation, [mbYes, mbNo], 0);
+     hPrise.Termine( Garde);
+     _from_Enregistrement;
+     BringToFront; //TfTiming a pris le focus en relisant ses listes
+     if bEnregistrer.CanFocus
+     then
+         bEnregistrer.SetFocus;
+end;
+
+procedure TfTiming_Preparation._from_Enregistrement;
+var
+   Libre: Boolean;
+begin
+     Libre:= not hPrise.En_cours;
+     Fichier_Audio_Verrouille:= not Libre;
+     if Libre
+     then
+         bEnregistrer.Caption:= 'Enregistrer'
+     else
+         bEnregistrer.Caption:= 'Arrêter la prise';
+     bOuvrir        .Enabled:= Libre;
+     cbFichier_Audio.Enabled:= Libre;
+     bLecture       .Enabled:= Libre;
+     bTick_ici      .Enabled:= Libre;
+     bTexte_long    .Enabled:= Libre;
+     cbCalage       .Enabled:= Libre;
+     cbSmartphone   .Enabled:= Libre;
+     pAjout         .Enabled:= Libre;
+     dsbTiming      .Enabled:= Libre;
+     cOnde          .Enabled:= Libre;
+end;
+
+//clic ou molette dans la liste des textes
+procedure TfTiming_Preparation.dsbTexteSelect(Sender: TObject);
+var
+   t: Double;
+   blTexte: TblTexte;
+begin
+     t:= hAudio.Position; //avant tout traitement
+     if Select_running
+     then
+         exit;
+     if hPrise.En_cours
+     then
+         begin
+         Enregistre( t);
+         exit;
+         end;
+     dsbTexte.Get_bl( blTexte);
+     if Assigned( blTexte)
+     then
+         seTexte_id.Value:= blTexte.id;
+end;
+
+//timing du texte sélectionné. dsbTiming est mise à jour à l'arrêt :
+//trop lent ici, les ticks seraient décalés
+procedure TfTiming_Preparation.Enregistre( _t: Double);
+var
+   blTexte: TblTexte;
+begin
+     dsbTexte.Get_bl( blTexte);
+     if nil = blTexte
+     then
+         exit;
+     fPlay._from( hPrise.Ajoute( blTexte, _t), nil);
+     dsbTexte_Centre;
+     cOnde.Invalidate;
+end;
+
+procedure TfTiming_Preparation.Enregistrement_KeyDown( _Key: Word);
+begin
+     if Touche_enfoncee
+     then
+         exit;
+     Touche_enfoncee:= True;
+     case _Key
+     of
+       VK_SPACE:
+         Arrete_Enregistrement;
+       VK_DOWN:
+         Texte_suivant;
+       VK_UP:
+         if dsbTexte.Index > 0
+         then
+             dsbTexte.Index:= dsbTexte.Index - 1;
+       end;
+end;
+
+procedure TfTiming_Preparation.Texte_suivant;
+begin
+     if (0 = hPrise.Count) and (0 = dsbTexte.Index) //tout premier texte de la liste
+     then
+         Enregistre( hAudio.Position)
+     else if dsbTexte.Index < poolTexte.slFiltre.Count-1
+     then
+         dsbTexte.Index:= dsbTexte.Index + 1;
+end;
+
+//texte du prochain timing, sinon celui qui suit le dernier,
+//sinon le premier du fichier audio
+function TfTiming_Preparation.iTexte_attendu( _t: Double): Integer;
+var
+   i: Integer;
+   bl, blSuivant, blAvant, blPrecedent: TblTiming;
+   blFichier: TblFichier_Audio;
+begin
+     Result:= 0;
+     blSuivant:= nil;
+     for i:= 0 to poolTiming.slFiltre.Count-1
+     do
+       begin
+       bl:= blTiming_from_sl( poolTiming.slFiltre, i);
+       if (nil = bl) or (bl.t * SecsPerDay <= _t)
+       then
+           continue;
+       if (nil = blSuivant) or (bl.t < blSuivant.t)
+       then
+           blSuivant:= bl;
+       end;
+     Timing_from_t( _t, blAvant, blPrecedent);
+     blFichier:= Fichier_Audio_Courant;
+     if Assigned( blSuivant)
+     then
+         Result:= poolTexte.slFiltre.IndexOfObject( blSuivant.Texte_bl)
+     else if Assigned( blAvant)
+     then
+         Result:= poolTexte.slFiltre.IndexOfObject( blAvant.Texte_bl) + 1
+     else if Assigned( blFichier)
+     then
+         Result:= poolTexte.slFiltre.IndexOfObject( poolTexte.Get( blFichier.Texte_id_debut));
+end;
+
+procedure TfTiming_Preparation.dsbTexte_Place( _i: Integer);
+begin
+     if (_i < 0) or (_i >= poolTexte.slFiltre.Count)
+     then
+         exit;
+     try
+        Select_running:= True; //pour désactiver dsbTexteSelect
+        dsbTexte.Index:= _i;
+     finally
+            Select_running:= False;
+            end;
+end;
+
+procedure TfTiming_Preparation.dsbTexte_Centre;
+var
+   dk: TDockable;
+begin
+     try
+        Select_running:= True; //pour désactiver dsbTexteSelect
+        dsbTexte.Center_Index_Visible( dsbTexte.Index);
+        dsbTexte.Get_Dockable( dsbTexte.iDockable_from_Index( dsbTexte.Index), dk);
+        if Assigned( dk)
+        then
+            dk.Do_DockableScrollbox_Selection;
+     finally
+            Select_running:= False;
+            end;
+end;
+
+procedure TfTiming_Preparation.FormClose( Sender: TObject; var CloseAction: TCloseAction);
+begin
+     if hPrise.En_cours
+     then
+         Arrete_Enregistrement;
+end;
+
+procedure TfTiming_Preparation.FormKeyUp( Sender: TObject; var Key: Word; Shift: TShiftState);
+begin
+     Touche_enfoncee:= False;
 end;
 
 procedure TfTiming_Preparation.dsbTiming_from_Courant;
@@ -783,7 +1063,18 @@ procedure TfTiming_Preparation.FormKeyDown( Sender: TObject; var Key: Word; Shif
 var
    Pas: Double;
 begin
+     if hPrise.En_cours
+     then
+         begin
+         Enregistrement_KeyDown( Key);
+         Key:= 0;
+         exit;
+         end;
+
      if seTexte_id.Focused //saisie de l'id : Entrée et flèches restent à la zone de saisie
+     then
+         exit;
+     if cbModifier_Liste.Checked and (Screen.ActiveControl is TCustomEdit) //saisie dans la liste
      then
          exit;
 

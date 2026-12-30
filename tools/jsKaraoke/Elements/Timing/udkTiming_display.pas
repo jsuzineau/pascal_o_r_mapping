@@ -39,8 +39,6 @@ uses
 
 const
      udkTiming_display_Copy_to_current=0;
-var
-   udkTiming_display_Modifiable: Boolean= False;
 
 type
 
@@ -62,6 +60,7 @@ type
    destructor Destroy; override;
  public
   procedure SetObjet(const Value: TObject); override;
+  procedure Traite_LectureSeule( _Valeur: Boolean); override;
  //attributs
  private
    blTiming: TblTiming;
@@ -87,16 +86,21 @@ procedure TdkTiming_display.SetObjet(const Value: TObject);
 begin
      inherited SetObjet(Value);
 
-     ceTexte_id.ReadOnly:= not udkTiming_display_Modifiable;
-     if udkTiming_display_Modifiable
-     then
-         ceTexte_id.Color:= clDefault
-     else
-         ceTexte_id.Color:= clBtnFace;
-
      Affecte( blTiming, TblTiming, Value);
 
      Champs_Affecte( blTiming, [clT, clTexte, ceTexte_id]);
+end;
+
+procedure TdkTiming_display.Traite_LectureSeule( _Valeur: Boolean);
+begin
+     //pas d'inherited : il désactiverait la ligne, qui doit rester cliquable
+     sbDetruire.Visible := not _Valeur;
+     ceTexte_id.ReadOnly:=     _Valeur;
+     if _Valeur
+     then
+         ceTexte_id.Color:= clBtnFace
+     else
+         ceTexte_id.Color:= clDefault;
 end;
 
 procedure TdkTiming_display.sbDetruireClick(Sender: TObject);

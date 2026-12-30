@@ -34,7 +34,6 @@ unit uhLecture;
 interface
 
 uses
-    ublTexte,
     ublTiming,
     upoolTiming,
     uhMorceaux,
@@ -89,6 +88,7 @@ type
   public
     property Duree: TDateTime read FDuree; //tick du dernier timing
     procedure Initialise;
+    procedure Libere;
     procedure Reinitialise; //autre fichier audio ou timings effacés
     procedure Va_a( _t: TDateTime);
   //Timer
@@ -100,13 +100,6 @@ type
     property En_cours: Boolean read GetEn_cours;
     procedure Demarre;
     procedure Pause_Continue;
-  //Enregistrement
-  private
-    FEnregistrement: Boolean;
-  public
-    property Enregistrement: Boolean read FEnregistrement;
-    procedure Enregistrement_Demarre;
-    procedure Enregistre( _blTexte: TblTexte);
   //Notification
   public
     OnPlace : TLecture_Place_Event;
@@ -126,7 +119,6 @@ begin
      FTemps_fige:= 0;
      Fige:= True;
      FDuree:= 0;
-     FEnregistrement:= False;
      slTiming:= TslTiming.Create( ClassName+'.slTiming');
      FMorceaux:= ThMorceaux.Create;
      I:= nil;
@@ -254,20 +246,26 @@ end;
 
 procedure ThLecture.Initialise;
 begin
-     if FEnregistrement
-     then
-         exit;
      Charge;
      Va_a( Temps);
 end;
 
 procedure ThLecture.Reinitialise;
 begin
-     t.Enabled:= False;
-     FEnregistrement:= False;
-     Fige:= True;
+     Libere;
      FTemps_fige:= 0;
      Initialise;
+end;
+
+//arrête la lecture et lâche les timings, qui vont être détruits
+procedure ThLecture.Libere;
+begin
+     t.Enabled:= False;
+     Fige_Temps;
+     FreeAndNil( I);
+     FblPlay    := nil;
+     FblPlay_old:= nil;
+     slTiming.Clear;
 end;
 
 //se place à _t et affiche le texte correspondant,
@@ -277,10 +275,6 @@ var
    bl, blPrecedent: TblTiming;
 begin
      Recale( _t);
-     if FEnregistrement
-     then
-         exit;
-
      Enleve_Supprimes;
      Cherche( _t, bl, blPrecedent);
      if nil = bl
@@ -337,17 +331,16 @@ begin
 end;
 
 //lecture à partir de la position courante,
-//depuis le début si on est à la fin ou si on sort d'un enregistrement
+//depuis le début si on est à la fin
 procedure ThLecture.Demarre;
 var
    Depuis: TDateTime;
 begin
      Charge;
      Depuis:= Temps;
-     if FEnregistrement or (Depuis >= Duree)
+     if Depuis >= Duree
      then
          Depuis:= 0;
-     FEnregistrement:= False;
      Fige:= False;
      t.Enabled:= True;
      Va_a( Depuis);
@@ -355,10 +348,6 @@ end;
 
 procedure ThLecture.Pause_Continue;
 begin
-     if FEnregistrement
-     then
-         exit;
-
      if En_cours
      then
          begin
@@ -367,54 +356,6 @@ begin
          end
      else
          Demarre;
-end;
-
-//les anciens timings du fichier audio sont à effacer avant (poolTiming.Vide_Fichier_Audio)
-procedure ThLecture.Enregistrement_Demarre;
-begin
-     t.Enabled:= False;
-     FreeAndNil( I);
-     FblPlay    := nil;
-     FblPlay_old:= nil;
-     slTiming.Clear;
-     Morceaux.Vide;
-     FDuree:= 0;
-     FEnregistrement:= True;
-     Fige:= False;
-     FStart:= Now;
-     Notifie_Charge;
-end;
-
-procedure ThLecture.Enregistre( _blTexte: TblTexte);
-var
-   blTiming: TblTiming;
-  function Match( _bl: TblTiming): Boolean;
-  begin
-       Result:= Assigned( _bl) and (_bl.Texte_id = _blTexte.id);
-  end;
-  function blTiming_from_Texte: TblTiming;
-  begin
-       Result:= FblPlay;
-       if Match( Result)
-       then
-           exit;
-
-       Result:= FblPlay_old;
-       if Match( Result)
-       then
-           exit;
-
-       Result:= poolTiming.Nouveau;
-       Result.Texte_id:= _blTexte.id;
-  end;
-begin
-     if nil = _blTexte
-     then
-         exit;
-
-     blTiming:= blTiming_from_Texte;
-     blTiming.t:= Temps;
-     blTiming.Save_to_database;
 end;
 
 end.

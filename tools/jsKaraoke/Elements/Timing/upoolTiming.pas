@@ -77,7 +77,8 @@ type
   public
     property nFichier_Audio: Integer read FnFichier_Audio write SetnFichier_Audio;
     procedure Charge_Fichier_Audio( _slLoaded: TBatpro_StringList);
-    procedure Vide_Fichier_Audio; //efface ses timings de la base et de la mémoire
+    //efface ces timings de la base et de la mémoire, puis fait relire les fiches
+    procedure Supprime_Liste( _sl: TBatpro_StringList);
   //Chargement d'un Texte
   public
     procedure Charge_Texte( _Texte_id: Integer; _slLoaded: TBatpro_StringList = nil);
@@ -156,23 +157,31 @@ begin
            _slLoaded);
 end;
 
-procedure TpoolTiming.Vide_Fichier_Audio;
+procedure TpoolTiming.Supprime_Liste( _sl: TBatpro_StringList);
 var
+   i: Integer;
    bl: TBatpro_Ligne;
+   sIDs: String;
 begin
      pVide_Avant.Publie; //les fiches lâchent les timings
-     Connection.DoCommande(  'delete from '+NomTable
-                            +' where nFichier_Audio = '+IntToStr( nFichier_Audio));
-     while slFiltre.Count > 0
+     sIDs:= '';
+     for i:= _sl.Count-1 downto 0
      do
        begin
-       bl:= Batpro_Ligne_from_sl( slFiltre, slFiltre.Count-1);
+       bl:= Batpro_Ligne_from_sl( _sl, i);
        if nil = bl
        then
-           slFiltre.Delete( slFiltre.Count-1)
-       else
-           Decharge_Seulement( bl);
+           continue;
+       if '' <> sIDs
+       then
+           sIDs:= sIDs+',';
+       sIDs:= sIDs+IntToStr( bl.id);
+       Decharge_Seulement( bl);
        end;
+     _sl.Clear;
+     if '' <> sIDs
+     then
+         Connection.DoCommande( 'delete from '+NomTable+' where id in ('+sIDs+')');
      hf.Execute;         //publie pFiltreChange
 end;
 

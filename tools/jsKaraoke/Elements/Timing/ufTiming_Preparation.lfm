@@ -1,16 +1,18 @@
 object fTiming_Preparation: TfTiming_Preparation
   Left = 501
-  Height = 500
-  Top = 168
+  Height = 700
+  Top = 100
   Width = 1100
   Caption = 'Préparation des timings'
-  ClientHeight = 500
+  ClientHeight = 700
   ClientWidth = 1100
   KeyPreview = True
   LCLVersion = '4.0.0.4'
+  OnClose = FormClose
   OnCreate = FormCreate
   OnDestroy = FormDestroy
   OnKeyDown = FormKeyDown
+  OnKeyUp = FormKeyUp
   object pTop: TPanel
     Left = 0
     Height = 36
@@ -57,6 +59,20 @@ object fTiming_Preparation: TfTiming_Preparation
       Caption = 'Lecture (Espace)'
       TabOrder = 1
       OnClick = bLectureClick
+    end
+    object bEnregistrer: TButton
+      Left = 231
+      Height = 25
+      Hint = 'Enregistre pendant l''écoute, à partir du curseur'#10'À chaque phrase : un cran de molette sur la liste des textes, la flèche bas, ou un clic sur le texte'#10'Espace : arrêter la prise'
+      Top = 6
+      Width = 118
+      AutoSize = True
+      Caption = 'Enregistrer'
+      Constraints.MinWidth = 118
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 7
+      OnClick = bEnregistrerClick
     end
     object bTick_ici: TButton
       Left = 231
@@ -119,11 +135,11 @@ object fTiming_Preparation: TfTiming_Preparation
   end
   object dsbTiming: TDockableScrollbox
     Left = 0
-    Height = 427
+    Height = 627
     Top = 73
     Width = 320
     Align = alLeft
-    ClientHeight = 427
+    ClientHeight = 627
     ClientWidth = 320
     TabOrder = 1
     HauteurLigne = 24
@@ -136,24 +152,50 @@ object fTiming_Preparation: TfTiming_Preparation
   end
   object Splitter1: TSplitter
     Left = 320
-    Height = 427
+    Height = 627
     Top = 73
     Width = 5
   end
   object pOnde: TPanel
     Left = 325
-    Height = 427
+    Height = 627
     Top = 73
     Width = 775
     Align = alClient
     BevelOuter = bvNone
-    ClientHeight = 427
+    ClientHeight = 627
     ClientWidth = 775
     TabOrder = 3
+    object dsbTexte: TDockableScrollbox
+      Left = 0
+      Height = 270
+      Top = 357
+      Width = 775
+      Align = alBottom
+      ClientHeight = 270
+      ClientWidth = 775
+      TabOrder = 1
+      HauteurLigne = 24
+      BordureLignes = True
+      Zebrage = False
+      Zebrage1 = 15138790
+      Zebrage2 = 16777192
+      OnSelect = dsbTexteSelect
+      _LectureSeule = False
+    end
+    object Splitter2: TSplitter
+      Cursor = crVSplit
+      Left = 0
+      Height = 5
+      Top = 352
+      Width = 775
+      Align = alBottom
+      ResizeAnchor = akBottom
+    end
     object sbOnde: TScrollBar
       Left = 0
       Height = 17
-      Top = 410
+      Top = 335
       Width = 775
       Align = alBottom
       LargeChange = 100
@@ -194,10 +236,22 @@ object fTiming_Preparation: TfTiming_Preparation
     ChildSizing.TopBottomSpacing = 6
     ChildSizing.HorizontalSpacing = 6
     ChildSizing.Layout = cclLeftToRightThenTopToBottom
-    ChildSizing.ControlsPerLine = 4
+    ChildSizing.ControlsPerLine = 5
     ClientHeight = 37
     ClientWidth = 1100
     TabOrder = 4
+    object cbModifier_Liste: TCheckBox
+      Left = 6
+      Height = 25
+      Hint = 'Permet de changer le n° de texte des timings de la liste, ou de les supprimer'
+      Top = 6
+      Width = 130
+      Caption = 'Modifier la liste'
+      ParentShowHint = False
+      ShowHint = True
+      TabOrder = 2
+      OnChange = cbModifier_ListeChange
+    end
     object lAjout: TLabel
       Left = 6
       Height = 25
