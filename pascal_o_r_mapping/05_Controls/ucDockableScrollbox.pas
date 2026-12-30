@@ -1309,8 +1309,7 @@ begin
 
      Get_Dockable( iDockable, dk);
      if dk = nil then exit;
-     dk.Do_DockableScrollbox_Selection;//affecte FIndex:= Value
-     Do_OnSelect;
+     dk.Do_DockableScrollbox_Selection;//affecte FIndex:= Value et appelle Do_OnSelect
 end;
 
 procedure TDockableScrollbox.Goto_bl( _bl: TObject);
