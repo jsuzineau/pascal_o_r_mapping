@@ -30,6 +30,9 @@ interface
 uses
     uClean,
     uEXE_INI,
+    ublFichier_Audio,
+    upoolFichier_Audio,
+    uhFichier_Audio,
     ublTexte,
     upoolTexte,
     ublTiming,
@@ -63,6 +66,7 @@ type
   bTexte_long: TButton;
   bTick_ici: TButton;
   cbCalage: TCheckBox;
+  cbFichier_Audio: TComboBox;
   cbSmartphone: TCheckBox;
   dsbTiming: TDockableScrollbox;
   lAide: TLabel;
@@ -100,9 +104,17 @@ type
   private
     hAudio: ThAudio;
     procedure Charge_Fichier( _NomFichier: String);
+    procedure Ferme_Fichier;
     procedure Lecture_Bascule;
     procedure Place_Curseur( _t: Double);
     procedure lPosition_from_Curseur;
+  //Fichier audio
+  private
+    hFichier_Audio: ThFichier_Audio;
+    procedure hFichier_AudioLibere( Sender: TObject);
+    procedure hFichier_AudioChange( Sender: TObject);
+    procedure _from_Fichier_Audio;
+    function Assure_Fichier_Audio( _NomFichier: String): TblFichier_Audio;
   //Forme d'onde
   private
     cOnde: TcOnde;
@@ -131,8 +143,6 @@ type
     procedure cOndeTick_Deplace( _bl: TblTiming; _t: Double);
   //Configuration
   private
-    function  Lit_Dernier_Fichier: String;
-    procedure Ecrit_Dernier_Fichier( _NomFichier: String);
     function  Lit_Ajustement: Double;
     procedure Ecrit_Ajustement( _Ajustement: Double);
     function  Lit_Smartphone: Boolean;
@@ -197,11 +207,16 @@ begin
 
      dsbTiming.Classe_dockable:= TdkTiming_display;
      dsbTiming.Classe_Elements:= TblTiming;
+
+     hFichier_Audio:= ThFichier_Audio.Create( cbFichier_Audio);
+     hFichier_Audio.OnLibere:= @hFichier_AudioLibere;
+     hFichier_Audio.OnChange:= @hFichier_AudioChange;
 end;
 
 procedure TfTiming_Preparation.FormDestroy(Sender: TObject);
 begin
      tPosition.Enabled:= False;
+     FreeAndNil( hFichier_Audio);
      hAudio.Arrete;
      Annule_Calcul;
      cOnde.Onde:= nil;
@@ -210,15 +225,11 @@ begin
 end;
 
 function TfTiming_Preparation.Execute: Boolean;
-var
-   NomFichier: String;
 begin
      poolTiming.ToutCharger;
      poolTiming.TrierFiltre;
-     dsbTiming.sl:= poolTiming.slFiltre;
      cOnde.slTiming:= poolTiming.slFiltre;
-     Textes_longs_Count:= -1; //classement à refaire
-     lTexte_Ajout_from_seTexte_id;
+     hFichier_Audio._from_pool;
      Show;
 
      hAudio.Ajustement:= Lit_Ajustement;
@@ -227,21 +238,99 @@ begin
      cbSmartphone.Checked:= Lit_Smartphone;
      fPlay_from_cbSmartphone; //au cas où Checked n'a pas changé
 
-     NomFichier:= Lit_Dernier_Fichier;
-     if FileExists( NomFichier)
-     then
-         Charge_Fichier( NomFichier);
+     _from_Fichier_Audio;
      Result:= True;
 end;
 
+//les timings du fichier audio courant vont être détruits
+procedure TfTiming_Preparation.hFichier_AudioLibere( Sender: TObject);
+begin
+     blCourant:= nil;
+     cOnde.blSelection:= nil;
+     dsbTiming.sl:= nil;
+     Textes_longs_Count:= -1; //classement à refaire
+end;
+
+procedure TfTiming_Preparation.hFichier_AudioChange( Sender: TObject);
+begin
+     if Visible
+     then
+         _from_Fichier_Audio;
+end;
+
+procedure TfTiming_Preparation._from_Fichier_Audio;
+var
+   bl: TblFichier_Audio;
+   Chemin: String;
+begin
+     hFichier_AudioLibere( nil);
+     dsbTiming.sl:= poolTiming.slFiltre;
+     bl:= Fichier_Audio_Courant;
+     if nil = bl
+     then
+         exit;
+
+     seTexte_id.Value:= bl.Texte_id_debut;
+     lTexte_Ajout_from_seTexte_id;
+
+     Chemin:= Fichier_Audio_Chemin( bl);
+     if (Chemin = hAudio.NomFichier) and Assigned( Onde)
+     then
+         exit;
+     Ferme_Fichier;
+     if FileExists( Chemin)
+     then
+         Charge_Fichier( Chemin)
+     else
+         lFichier.Caption:= Chemin+' : introuvable, à indiquer par « Ouvrir audio... »';
+end;
+
+//nil si le fichier n'est pas dans la table et que l'utilisateur ne l'ajoute pas
+function TfTiming_Preparation.Assure_Fichier_Audio( _NomFichier: String): TblFichier_Audio;
+var
+   Nom: String;
+begin
+     Nom:= ExtractFileName( _NomFichier);
+     Result:= poolFichier_Audio.Get_by_NomFichier( Nom);
+     if Assigned( Result)
+     then
+         exit;
+     if mrYes
+        <>
+        MessageDlg( Format( 'Ajouter « %s » à la liste des fichiers audio ?', [Nom]),
+                    mtConfirmation, [mbYes, mbNo], 0)
+     then
+         exit;
+     Result:= poolFichier_Audio.Nouveau;
+     if nil = Result
+     then
+         exit;
+     Result.Libelle       := ChangeFileExt( Nom, '');
+     Result.NomFichier    := Nom;
+     Result.Texte_id_debut:= 1;
+     Result.Save_to_database;
+end;
+
 procedure TfTiming_Preparation.bOuvrirClick(Sender: TObject);
+var
+   bl: TblFichier_Audio;
 begin
      if '' <> hAudio.NomFichier
      then
          od.FileName:= hAudio.NomFichier;
-     if od.Execute
+     if not od.Execute
      then
-         Charge_Fichier( od.FileName);
+         exit;
+     bl:= Assure_Fichier_Audio( od.FileName);
+     if nil = bl
+     then
+         exit;
+     Fichier_Audio_Ecrit_Chemin( bl, od.FileName);
+     if bl.id = poolTiming.nFichier_Audio
+     then
+         _from_Fichier_Audio
+     else
+         Fichier_Audio_Choisit( bl); //appelle hFichier_AudioChange
 end;
 
 //chaque clic passe au texte suivant dans le classement
@@ -335,10 +424,22 @@ begin
      hAudio.Arrete;
      Annule_Calcul;
      hAudio.NomFichier:= _NomFichier;
-     Ecrit_Dernier_Fichier( _NomFichier);
      lFichier.Caption:= _NomFichier+' : calcul de la forme d''onde...';
      Calcul:= TOnde_Calcul.Create( _NomFichier, @Calcul_Fin);
      tPosition.Enabled:= True;
+end;
+
+procedure TfTiming_Preparation.Ferme_Fichier;
+begin
+     hAudio.Arrete;
+     hAudio.NomFichier:= '';
+     Annule_Calcul;
+     cOnde.Onde:= nil;
+     FreeAndNil( Onde);
+     Place_Curseur( 0);
+     cOnde.Debut:= 0;
+     sbOnde_from_cOnde;
+     cOnde.Invalidate;
 end;
 
 procedure TfTiming_Preparation.Annule_Calcul;
@@ -714,16 +815,6 @@ end;
 //Configuration dans etc/_Configuration.ini, à côté de l'exécutable (uEXE_INI)
 const
      inis_Preparation= 'Preparation';
-
-function TfTiming_Preparation.Lit_Dernier_Fichier: String;
-begin
-     Result:= EXE_INI.ReadString( inis_Preparation, 'Fichier_audio', '');
-end;
-
-procedure TfTiming_Preparation.Ecrit_Dernier_Fichier( _NomFichier: String);
-begin
-     EXE_INI.WriteString( inis_Preparation, 'Fichier_audio', _NomFichier);
-end;
 
 function TfTiming_Preparation.Lit_Ajustement: Double;
 begin

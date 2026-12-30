@@ -67,6 +67,7 @@ type
   private
     { Déclarations privées }
     procedure NbTotal_Change;
+    procedure Vide_Avant;
   public
     { Déclarations publiques }
     pool: TpoolTiming;
@@ -103,6 +104,7 @@ begin
      inherited;
      EntreeLigneColonne_:= False;
      pool.pFiltreChange.Abonne( Self, @NbTotal_Change);
+     pool.pVide_Avant.Abonne( Self, @Vide_Avant);
      dsb.Classe_dockable:= TdkTiming_edit;
      dsb.Classe_Elements:= TblTiming;
      //Pascal_uf_pc_initialisation_pas_Aggregation
@@ -117,12 +119,25 @@ end;
 procedure TfTiming_dsb.FormDestroy(Sender: TObject);
 begin
      pool.pFiltreChange.Desabonne( Self, @NbTotal_Change);
+     pool.pVide_Avant.Desabonne( Self, @Vide_Avant);
      inherited;
 end;
 
 procedure TfTiming_dsb.NbTotal_Change;
 begin
      lNbTotal.Caption:= IntToStr( pool.slFiltre.Count);
+     if not Visible
+     then
+         exit;
+     dsb.sl:= nil;
+     dsb.sl:= pool.slFiltre;
+end;
+
+//les timings du fichier audio courant vont être détruits
+procedure TfTiming_dsb.Vide_Avant;
+begin
+     blTiming:= nil;
+     dsb.sl:= nil;
 end;
 
 function TfTiming_dsb.Execute: Boolean;

@@ -6,6 +6,8 @@ interface
 
 uses
     udmDatabase,
+    uMise_a_jour_Base,
+    uhFichier_Audio,
     upooltexte,
     ufTexte_dsb,
     ufChargement,
@@ -47,7 +49,9 @@ implementation
 procedure TfjsKaraoke.FormCreate(Sender: TObject);
 begin
      Caption:= Caption+' - '+dmDatabase.jsDataConnexion.Base_sur;
+     Mise_a_jour_Base;
      pooltexte.ToutCharger;
+     Fichier_Audio_Initialise;
 end;
 
 procedure TfjsKaraoke.FormShow(Sender: TObject);

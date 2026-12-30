@@ -24,7 +24,7 @@ unit uhMorceaux;
 
 //Table des matières (h pour Handler).
 //Un morceau commence au tick d'un timing dont le texte français
-//est un titre numéroté, par exemple "27. Respiration".
+//est un titre numéroté, par exemple "27. Respiration" ou "III Pentagramme".
 
 interface
 
@@ -70,17 +70,22 @@ const
      Tolerance          = 1/MSecsPerDay; //arrondis de Now - Start
      Precedent_secondes = 2;
 
-//des chiffres suivis d'un point et d'un titre
+//des chiffres suivis d'un point, ou des chiffres romains suivis d'une espace
 function Est_Titre_de_morceau( _S: String): Boolean;
-var
-   i: Integer;
+  function Commence_par( _Chiffres: TSysCharSet; _Separateur: Char): Boolean;
+  var
+     i: Integer;
+  begin
+       i:= 1;
+       while (i <= Length( _S)) and (_S[i] in _Chiffres)
+       do
+         Inc( i);
+       Result:= (i > 1) and (i < Length( _S)) and (_S[i] = _Separateur);
+  end;
 begin
      _S:= Trim( _S);
-     i:= 1;
-     while (i <= Length( _S)) and (_S[i] in ['0'..'9'])
-     do
-       Inc( i);
-     Result:= (i > 1) and (i < Length( _S)) and (_S[i] = '.');
+     Result:=    Commence_par( ['0'..'9']     , '.')
+              or Commence_par( ['I', 'V', 'X'], ' ');
 end;
 
 { ThMorceaux }

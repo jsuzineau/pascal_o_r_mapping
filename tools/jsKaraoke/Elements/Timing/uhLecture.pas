@@ -89,6 +89,7 @@ type
   public
     property Duree: TDateTime read FDuree; //tick du dernier timing
     procedure Initialise;
+    procedure Reinitialise; //autre fichier audio ou timings effacés
     procedure Va_a( _t: TDateTime);
   //Timer
   private
@@ -186,7 +187,7 @@ end;
 procedure ThLecture.Charge;
 begin
      FreeAndNil( I);
-     poolTiming.ToutCharger( slTiming);
+     poolTiming.Charge_Fichier_Audio( slTiming);
      poolTiming.TrierListe( slTiming);
      Duree_from_slTiming;
      Morceaux.Charge( slTiming);
@@ -258,6 +259,15 @@ begin
          exit;
      Charge;
      Va_a( Temps);
+end;
+
+procedure ThLecture.Reinitialise;
+begin
+     t.Enabled:= False;
+     FEnregistrement:= False;
+     Fige:= True;
+     FTemps_fige:= 0;
+     Initialise;
 end;
 
 //se place à _t et affiche le texte correspondant,
@@ -359,6 +369,7 @@ begin
          Demarre;
 end;
 
+//les anciens timings du fichier audio sont à effacer avant (poolTiming.Vide_Fichier_Audio)
 procedure ThLecture.Enregistrement_Demarre;
 begin
      t.Enabled:= False;
@@ -371,7 +382,6 @@ begin
      FEnregistrement:= True;
      Fige:= False;
      FStart:= Now;
-     poolTiming.Vider_table;
      Notifie_Charge;
 end;
 

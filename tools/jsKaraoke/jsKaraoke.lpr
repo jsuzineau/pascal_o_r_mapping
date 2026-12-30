@@ -13,7 +13,9 @@ uses
  Forms, ufjsKaraoke, ublTexte, upoolTexte, uhfTexte, ufTexte_dsb, udkTexte_edit,
  udkTexte_display, udkTexte_display_1, udkTexte_display_3, ufChargement,
  udkTiming_edit, udkTiming_display, ublTiming, upoolTiming, ufTiming_dsb,
- ufTiming, uhLecture, uhMorceaux, ufPlay, uOnde, uhAudio, ucOnde, ufTiming_Preparation
+ ufTiming, uhLecture, uhMorceaux,
+ ublFichier_Audio, uhfFichier_Audio, upoolFichier_Audio, uhFichier_Audio,
+ uMise_a_jour_Base, ufPlay, uOnde, uhAudio, ucOnde, ufTiming_Preparation
  { you can add units after this };
 
 {$R *.res}

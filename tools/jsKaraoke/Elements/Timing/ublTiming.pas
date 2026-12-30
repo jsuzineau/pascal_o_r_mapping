@@ -58,6 +58,7 @@ type
   //champs persistants
   public
     t: TDateTime;cT: TChamp;
+    nFichier_Audio: Integer;
   //Texte
   private
     FTexte_id: Integer;
@@ -191,6 +192,7 @@ begin
      //champs persistants
      cT:= DateTime_from_( t, 't');
      cT.Definition.Format_DateTime:= 'hh:nn:ss';
+     Integer_from_Integer( nFichier_Audio, 'nFichier_Audio');
 
      FTexte_bl:= nil;
      cTexte_id:= Integer_from_Integer( FTexte_id, 'Texte_id');

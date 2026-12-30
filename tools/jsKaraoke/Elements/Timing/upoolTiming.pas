@@ -30,6 +30,7 @@ uses
   udmDatabase,
   udmBatpro_DataModule,
   uPool,
+  uBatpro_Ligne,
 
   ublTiming,
 
@@ -69,6 +70,14 @@ type
   public
     function Test( _t: TDateTime;  _Texte_id: Integer):Integer;
 
+  //Fichier audio courant : slFiltre ne contient que ses timings
+  private
+    FnFichier_Audio: Integer;
+    procedure SetnFichier_Audio( _Value: Integer);
+  public
+    property nFichier_Audio: Integer read FnFichier_Audio write SetnFichier_Audio;
+    procedure Charge_Fichier_Audio( _slLoaded: TBatpro_StringList);
+    procedure Vide_Fichier_Audio; //efface ses timings de la base et de la mémoire
   //Chargement d'un Texte
   public
     procedure Charge_Texte( _Texte_id: Integer; _slLoaded: TBatpro_StringList = nil);
@@ -107,6 +116,7 @@ begin
      inherited;
 
      hfTiming:= hf as ThfTiming;
+     FnFichier_Audio:= 0;
      ChampTri['t']:= +1;
 end;
 
@@ -118,6 +128,52 @@ end;
 function TpoolTiming.Nouveau: TblTiming;
 begin
      Nouveau_Base( Result);
+     if (nil = Result) or (0 = nFichier_Audio)
+     then
+         exit;
+     Result.nFichier_Audio:= nFichier_Audio;
+     Result.Save_to_database;
+     if -1 = slFiltre.IndexOfObject( Result)
+     then
+         slFiltre.AddObject( Result.sCle, Result);
+end;
+
+procedure TpoolTiming.SetnFichier_Audio( _Value: Integer);
+begin
+     if FnFichier_Audio = _Value
+     then
+         exit;
+     FnFichier_Audio:= _Value;
+     hf.Clear;
+     hf.AjouteCritereEGAL( 'nFichier_Audio', IntToStr( nFichier_Audio));
+     hf.Execute;
+end;
+
+procedure TpoolTiming.Charge_Fichier_Audio( _slLoaded: TBatpro_StringList);
+begin
+     _slLoaded.Clear; //pas vidé par Load si la requête échoue
+     Load( 'select * from '+NomTable+' where nFichier_Audio = '+IntToStr( nFichier_Audio),
+           _slLoaded);
+end;
+
+procedure TpoolTiming.Vide_Fichier_Audio;
+var
+   bl: TBatpro_Ligne;
+begin
+     pVide_Avant.Publie; //les fiches lâchent les timings
+     Connection.DoCommande(  'delete from '+NomTable
+                            +' where nFichier_Audio = '+IntToStr( nFichier_Audio));
+     while slFiltre.Count > 0
+     do
+       begin
+       bl:= Batpro_Ligne_from_sl( slFiltre, slFiltre.Count-1);
+       if nil = bl
+       then
+           slFiltre.Delete( slFiltre.Count-1)
+       else
+           Decharge_Seulement( bl);
+       end;
+     hf.Execute;         //publie pFiltreChange
 end;
 
 //pattern_Get_by_Cle_Implementation

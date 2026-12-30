@@ -24,7 +24,7 @@ object fTiming_Preparation: TfTiming_Preparation
     ChildSizing.HorizontalSpacing = 6
     ChildSizing.VerticalSpacing = 6
     ChildSizing.Layout = cclLeftToRightThenTopToBottom
-    ChildSizing.ControlsPerLine = 4
+    ChildSizing.ControlsPerLine = 5
     ClientHeight = 36
     ClientWidth = 1100
     TabOrder = 0
@@ -37,6 +37,16 @@ object fTiming_Preparation: TfTiming_Preparation
       Caption = 'Ouvrir audio...'
       TabOrder = 0
       OnClick = bOuvrirClick
+    end
+    object cbFichier_Audio: TComboBox
+      Left = 113
+      Height = 23
+      Top = 6
+      Width = 330
+      Constraints.MinWidth = 330
+      ItemHeight = 15
+      Style = csDropDownList
+      TabOrder = 6
     end
     object bLecture: TButton
       Left = 113

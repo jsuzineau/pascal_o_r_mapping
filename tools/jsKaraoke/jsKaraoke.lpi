@@ -23,7 +23,7 @@
           </Target>
           <SearchPaths>
             <IncludeFiles Value="$(ProjOutDir)"/>
-            <OtherUnitFiles Value="Elements/Texte;Elements/Timing;Audio;../../../37_fredvs_uos/src"/>
+            <OtherUnitFiles Value="Elements/Texte;Elements/Timing;Elements/Fichier_Audio;Audio;../../../37_fredvs_uos/src"/>
             <UnitOutputDirectory Value="lib/$(TargetCPU)-$(TargetOS)"/>
           </SearchPaths>
           <Parsing>
@@ -63,7 +63,7 @@
           </Target>
           <SearchPaths>
             <IncludeFiles Value="$(ProjOutDir)"/>
-            <OtherUnitFiles Value="Elements/Texte;Elements/Timing;Audio;../../../37_fredvs_uos/src"/>
+            <OtherUnitFiles Value="Elements/Texte;Elements/Timing;Elements/Fichier_Audio;Audio;../../../37_fredvs_uos/src"/>
             <UnitOutputDirectory Value="lib/$(TargetCPU)-$(TargetOS)"/>
           </SearchPaths>
           <CodeGeneration>
@@ -241,6 +241,26 @@
         <Filename Value="Elements/Timing/uhMorceaux.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>
+      <Unit>
+        <Filename Value="Elements/Fichier_Audio/ublFichier_Audio.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="Elements/Fichier_Audio/uhfFichier_Audio.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="Elements/Fichier_Audio/upoolFichier_Audio.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="Elements/Fichier_Audio/uhFichier_Audio.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
+      <Unit>
+        <Filename Value="Elements/Fichier_Audio/uMise_a_jour_Base.pas"/>
+        <IsPartOfProject Value="True"/>
+      </Unit>
     </Units>
   </ProjectOptions>
   <CompilerOptions>
@@ -250,7 +270,7 @@
     </Target>
     <SearchPaths>
       <IncludeFiles Value="$(ProjOutDir)"/>
-      <OtherUnitFiles Value="Elements/Texte;Elements/Timing;Audio;../../../37_fredvs_uos/src"/>
+      <OtherUnitFiles Value="Elements/Texte;Elements/Timing;Elements/Fichier_Audio;Audio;../../../37_fredvs_uos/src"/>
       <UnitOutputDirectory Value="lib/$(TargetCPU)-$(TargetOS)"/>
     </SearchPaths>
     <Linking>
