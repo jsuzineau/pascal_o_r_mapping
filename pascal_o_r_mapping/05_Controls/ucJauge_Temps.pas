@@ -26,16 +26,24 @@ unit ucJauge_Temps;
 //Jauge horizontale représentant toute la durée, graduée en minutes.
 //  clic, glisser: se déplace à cet endroit (OnDeplace)
 //  molette      : se déplace de 5 secondes (OnDeplace)
+//  taquets      : repères nommés, leur titre s'affiche au survol (si ShowHint)
 //Dessinée par nos soins : même hauteur et même comportement
 //sous Windows et sous Linux.
 
 interface
 
 uses
- Classes, SysUtils, Types, Controls, Graphics, LCLType, Math;
+ Classes, SysUtils, Types, Controls, Forms, Graphics, LCLType, LMessages, Math;
 
 type
  TcJauge_Temps_Event= procedure( _t: TDateTime) of object;
+
+ TcJauge_Temps_Taquet
+ =
+  record
+    t    : TDateTime;
+    Titre: String;
+  end;
 
  { TcJauge_Temps }
 
@@ -58,12 +66,23 @@ type
   published
     property Duree   : TDateTime read FDuree    write SetDuree;
     property Position: TDateTime read FPosition write SetPosition;
+  //Taquets: à ajouter par temps croissant
+  private
+    FTaquets: array of TcJauge_Temps_Taquet;
+    function iTaquet_from_x( _x: Integer): Integer; //-1 avant le premier
+    function Rect_from_iTaquet( _i: Integer): TRect;
+  protected
+    procedure CMHintShow( var _Message: TCMHintShow); message CM_HINTSHOW;
+  public
+    procedure Taquets_Vide;
+    procedure Taquets_Ajoute( _t: TDateTime; _Titre: String);
   //Dessin
   protected
     procedure Paint; override;
   private
     procedure Dessine_Fond;
     procedure Dessine_Graduations;
+    procedure Dessine_Taquets;
     procedure Dessine_Curseur;
     function  Minutes_par_graduation: Integer;
   //Souris
@@ -105,6 +124,7 @@ implementation
 
 const
      Molette_secondes= 5;
+     Taquet_Couleur  = $00208020; //vert foncé
 
 procedure Register;
 begin
@@ -120,6 +140,7 @@ begin
      Cursor:= crHandPoint;
      FDuree   := 0;
      FPosition:= 0;
+     FTaquets:= nil;
      FGlisse:= False;
      FOnDeplace:= nil;
      with GetControlClassDefaultSize
@@ -172,6 +193,60 @@ begin
      then
          exit;
      Result:= EnsureRange( _x / (ClientWidth-1), 0, 1) * FDuree;
+end;
+
+procedure TcJauge_Temps.Taquets_Vide;
+begin
+     FTaquets:= nil;
+     Invalidate;
+end;
+
+procedure TcJauge_Temps.Taquets_Ajoute( _t: TDateTime; _Titre: String);
+var
+   i: Integer;
+begin
+     i:= Length( FTaquets);
+     SetLength( FTaquets, i+1);
+     FTaquets[i].t    := _t;
+     FTaquets[i].Titre:= _Titre;
+     Invalidate;
+end;
+
+function TcJauge_Temps.iTaquet_from_x( _x: Integer): Integer;
+var
+   i: Integer;
+begin
+     Result:= -1;
+     for i:= Low( FTaquets) to High( FTaquets)
+     do
+       if x_from_t( FTaquets[i].t) <= _x
+       then
+           Result:= i;
+end;
+
+//zone de la jauge comprise entre un taquet et le suivant
+function TcJauge_Temps.Rect_from_iTaquet( _i: Integer): TRect;
+begin
+     Result:= ClientRect;
+     Result.Left:= x_from_t( FTaquets[_i].t);
+     if _i < High( FTaquets)
+     then
+         Result.Right:= x_from_t( FTaquets[_i+1].t);
+end;
+
+procedure TcJauge_Temps.CMHintShow( var _Message: TCMHintShow);
+var
+   i: Integer;
+begin
+     inherited;
+     i:= iTaquet_from_x( _Message.HintInfo^.CursorPos.x);
+     if i < 0
+     then
+         exit;
+     _Message.HintInfo^.HintStr:=  FormatDateTime( 'hh:nn:ss', FTaquets[i].t)
+                                  +'  '+FTaquets[i].Titre;
+     //hors de cette zone, la LCL redemande la bulle
+     _Message.HintInfo^.CursorRect:= Rect_from_iTaquet( i);
 end;
 
 procedure TcJauge_Temps.Dessine_Fond;
@@ -228,6 +303,23 @@ begin
        end;
 end;
 
+procedure TcJauge_Temps.Dessine_Taquets;
+var
+   i, x: Integer;
+begin
+     if FDuree <= 0
+     then
+         exit;
+     Canvas.Brush.Style:= bsSolid;
+     Canvas.Brush.Color:= Taquet_Couleur;
+     for i:= Low( FTaquets) to High( FTaquets)
+     do
+       begin
+       x:= x_from_t( FTaquets[i].t);
+       Canvas.FillRect( x-1, 0, x+1, ClientHeight div 3);
+       end;
+end;
+
 procedure TcJauge_Temps.Dessine_Curseur;
 var
    x: Integer;
@@ -242,6 +334,7 @@ procedure TcJauge_Temps.Paint;
 begin
      Dessine_Fond;
      Dessine_Graduations;
+     Dessine_Taquets;
      Dessine_Curseur;
 end;
 
