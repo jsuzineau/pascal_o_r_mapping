@@ -160,12 +160,15 @@ begin
   if CurInfo=nil then exit;
 end;
 
-procedure FormatMessage(CurInfo: j_common_ptr; var buffer: ShortString);
+//Le type de buffer change selon la version de FPC (AnsiString, ShortString ou OpenString):
+//il n'est pas utilisé ici, on le laisse donc sans type, voir format_message plus bas
+//(bouche-trou: buffer n'est pas rempli, seul le code du message est tracé)
+procedure FormatMessage( CurInfo: j_common_ptr; var buffer);
 begin
   if CurInfo=nil then exit;
   {$ifdef FPC_Debug_Image}
     {$ifdef LINUX}
-     writeln('FormatMessage ',buffer);
+     writeln( 'FormatMessage ', CurInfo^.err^.msg_code);
     {$endif}
   {$endif}
 end;
@@ -348,7 +351,7 @@ initialization
                 error_exit:=@JPEGError;
                 emit_message:=@EmitMessage;
                 output_message:=@OutputMessage;
-                format_message:=@FormatMessage;
+                Pointer( format_message):=@FormatMessage;//transtypage: voir FormatMessage
                 reset_error_mgr:=@ResetErrorMgr;
                 end;
 finalization
