@@ -40,11 +40,12 @@ type
   class
   //Gestion du cycle de vie
   public
-    constructor Create( _NomFichier: String);
+    constructor Create( _NomFichier: String; _NomFichier_Log: String= '');
     destructor Destroy; override;
   //Nom de fichier
   public
-    NomFichier: String;
+    NomFichier    : String;
+    NomFichier_Log: String; //nom à indiquer dans le log si NomFichier est une copie
   //Calcul
   private
     function cm_from_pixel_density( _pixel: Integer; _density: Word): String;
@@ -185,9 +186,13 @@ var
 
 { TDimensions_from_pasjpeg }
 
-constructor TDimensions_from_pasjpeg.Create( _NomFichier: String);
+constructor TDimensions_from_pasjpeg.Create( _NomFichier: String; _NomFichier_Log: String= '');
 begin
-     NomFichier:= _NomFichier;
+     NomFichier    := _NomFichier;
+     NomFichier_Log:= _NomFichier_Log;
+     if '' = NomFichier_Log
+     then
+         NomFichier_Log:= NomFichier;
      Calcul;
 end;
 
@@ -250,7 +255,7 @@ begin
            on E: Exception
            do
              begin
-             Log.PrintLn( ClassName+'.Calcul: Erreur sur '+NomFichier);
+             Log.PrintLn( ClassName+'.Calcul: Erreur sur '+NomFichier_Log);
              Log.PrintLn( E.Message);
              Reset;
              end;

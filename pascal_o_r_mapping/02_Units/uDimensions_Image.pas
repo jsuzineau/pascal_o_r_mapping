@@ -44,7 +44,7 @@ type
   class
   //Gestion du cycle de vie
   public
-    constructor Create( _NomFichier, _URL: String);
+    constructor Create( _NomFichier, _URL: String; _NomFichier_Log: String= '');
     destructor Destroy; override;
   //Nom de fichier
   public
@@ -144,7 +144,7 @@ end;
 
 { TDimensions_Image }
 
-constructor TDimensions_Image.Create( _NomFichier, _URL: String);
+constructor TDimensions_Image.Create( _NomFichier, _URL: String; _NomFichier_Log: String= '');
 var
    Extension: String;
 begin
@@ -164,7 +164,7 @@ begin
 
      case Cas
      of
-       dic_jpeg: jpeg:= TDimensions_from_pasjpeg.Create( _NomFichier);
+       dic_jpeg: jpeg:= TDimensions_from_pasjpeg.Create( _NomFichier, _NomFichier_Log);
        dic_png : png := TPNG_File               .Create( _NomFichier, True);
        dic_bmp : bmp := TBMP_File               .Create( _NomFichier);
        end;
