@@ -156,10 +156,11 @@ begin
 
      Extension:= LowerCase( ExtractFileExt( _NomFichier));
 
-          if '.jpg' = Extension then Cas:= dic_jpeg
-     else if '.png' = Extension then Cas:= dic_png
-     else if '.bmp' = Extension then Cas:= dic_bmp
-     else                            Cas:= dic_unknown;
+          if '.jpg'  = Extension then Cas:= dic_jpeg
+     else if '.jpeg' = Extension then Cas:= dic_jpeg
+     else if '.png'  = Extension then Cas:= dic_png
+     else if '.bmp'  = Extension then Cas:= dic_bmp
+     else                             Cas:= dic_unknown;
 
      case Cas
      of

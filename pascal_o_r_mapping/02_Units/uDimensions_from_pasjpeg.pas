@@ -146,7 +146,7 @@ end;
 procedure JPEGError(CurInfo: j_common_ptr);
 begin
   if CurInfo=nil then exit;
-  raise Exception.CreateFmt('JPEG error',[CurInfo^.err^.msg_code]);
+  raise Exception.CreateFmt( 'JPEG error, code %d', [CurInfo^.err^.msg_code]);
 end;
 
 procedure EmitMessage(CurInfo: j_common_ptr; msg_level: Integer);
@@ -250,7 +250,7 @@ begin
            on E: Exception
            do
              begin
-             Log.PrintLn( ClassName+'.Calcul: Erreur ');
+             Log.PrintLn( ClassName+'.Calcul: Erreur sur '+NomFichier);
              Log.PrintLn( E.Message);
              Reset;
              end;
@@ -324,13 +324,17 @@ var
         cm_from_;
    end;
 begin
-     case Density_units
-     of
-       0: Traite_No_Units;// No units; width:height pixel aspect ratio = Xdensity:Ydensity
-       1: Traite_inch    ;// Pixels per inch (2.54 cm)
-       2: Traite_cm      ;// Pixels per centimeter
-       else cm:= 1;
-       end;
+     if (0 = Xdensity) or (0 = Ydensity)
+     then
+         Traite_No_Units //densité absente de l'en-tête JPEG, évite la division par zéro
+     else
+         case Density_units
+         of
+           0: Traite_No_Units;// No units; width:height pixel aspect ratio = Xdensity:Ydensity
+           1: Traite_inch    ;// Pixels per inch (2.54 cm)
+           2: Traite_cm      ;// Pixels per centimeter
+           else cm:= 1;
+           end;
      Result:= Formate_cm( cm);
 end;
 

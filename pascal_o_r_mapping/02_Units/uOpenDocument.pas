@@ -1892,7 +1892,8 @@ var
 
         CopyFile( _NomFichier, sNomFichierCible);
 
-        Result:= TDimensions_Image.Create( sNomFichierCible, sURL);
+        //_NomFichier et non sNomFichierCible: en cas d'erreur, le log indique le fichier d'origine
+        Result:= TDimensions_Image.Create( _NomFichier, sURL);
         slEmbed_Image.AddObject( _NomFichier, Result);
    end;
 begin
