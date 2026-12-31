@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>jsNote</title>
+  <meta name="theme-color" content="#1f4e5f">
+  <meta name="apple-mobile-web-app-title" content="jsNote">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icones/icone-192.png">
+  <link rel="apple-touch-icon" href="icones/icone-180.png">
+  <link rel="stylesheet" href="jsNote.css">
+  <script src="jsNote.js"></script>
+</head>
+<body class="liste">
+  <header>
+    <button id="bRetour">‹ Chants</button>
+    <div class="choix" id="gTri" role="group" aria-label="Tri">
+      <button id="bID" aria-label="Trier par numéro">#</button>
+      <button id="bTitre" aria-label="Trier par titre">A–Z</button>
+    </div>
+    <div class="choix" role="group" aria-label="Diapason">
+      <button id="b440">440 Hz</button>
+      <button id="b432">432 Hz</button>
+    </div>
+  </header>
+
+  <main id="vListe">
+    <ul id="ulChants"></ul>
+  </main>
+
+  <main id="vChant">
+    <h1 id="hTitre"></h1>
+    <div id="dVoix"></div>
+    <p id="pEtat" role="status"></p>
+    <div class="actions">
+      <button id="bTutti">Tutti</button>
+      <button id="bStop">Stop</button>
+      <button id="bPrecedent">Précédent</button>
+      <button id="bSuivant">Suivant</button>
+    </div>
+  </main>
+
+  <script>
+    rtl.showUncaughtExceptions=true;
+    rtl.run();
+  </script>
+</body>
+</html>
