@@ -18,7 +18,7 @@
     </General>
     <CustomData Count="4">
       <Item0 Name="MaintainHTML" Value="1"/>
-      <Item1 Name="PasJSHTMLFile" Value="project1.html"/>
+      <Item1 Name="PasJSHTMLFile" Value="index.html"/>
       <Item2 Name="PasJSPort" Value="0"/>
       <Item3 Name="PasJSWebBrowserProject" Value="1"/>
     </CustomData>
@@ -39,7 +39,7 @@
         <IsPartOfProject Value="True"/>
       </Unit0>
       <Unit1>
-        <Filename Value="project1.html"/>
+        <Filename Value="index.html"/>
         <IsPartOfProject Value="True"/>
         <CustomData Count="1">
           <Item0 Name="PasJSIsProjectHTMLFile" Value="1"/>
@@ -55,11 +55,13 @@
     </Target>
     <SearchPaths>
       <IncludeFiles Value="$(ProjOutDir)"/>
+      <OtherUnitFiles Value="..\..\jsFrequences"/>
       <UnitOutputDirectory Value="js"/>
     </SearchPaths>
     <Parsing>
       <SyntaxOptions>
         <AllowLabel Value="False"/>
+        <CPPInline Value="False"/>
         <UseAnsiStrings Value="False"/>
       </SyntaxOptions>
     </Parsing>

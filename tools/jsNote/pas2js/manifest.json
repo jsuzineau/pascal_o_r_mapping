@@ -1,0 +1,15 @@
+{
+  "name": "jsNote",
+  "short_name": "jsNote",
+  "description": "Donne la note de départ de chaque voix d'un chant",
+  "lang": "fr",
+  "start_url": "index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f8f8",
+  "theme_color": "#1f4e5f",
+  "icons": [
+    { "src": "icones/icone-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "icones/icone-512.png", "type": "image/png", "sizes": "512x512" }
+  ]
+}
