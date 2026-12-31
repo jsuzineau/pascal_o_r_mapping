@@ -56,6 +56,7 @@ type
     function Count: Integer;
     procedure Vide;
     procedure Charge( _slTiming: TslTiming); //_slTiming trié par temps
+    procedure To_Strings( _s: TStrings); //lignes d'une liste déroulante
   //Recherche
   public
     function Index_from_t    ( _t: TDateTime): Integer; //-1 si aucun morceau
@@ -137,6 +138,21 @@ begin
        then
            Ajoute( bl);
        end;
+end;
+
+procedure ThMorceaux.To_Strings( _s: TStrings);
+var
+   i: Integer;
+begin
+     _s.BeginUpdate;
+     try
+        _s.Clear;
+        for i:= 0 to Count-1
+        do
+          _s.Add( FormatDateTime( 'hh:nn:ss', FItems[i].t)+'  '+FItems[i].Titre);
+     finally
+            _s.EndUpdate;
+            end;
 end;
 
 //morceau en cours à _t, le premier si _t est avant son début

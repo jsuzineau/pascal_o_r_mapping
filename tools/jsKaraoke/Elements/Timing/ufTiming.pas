@@ -237,19 +237,13 @@ var
    M: TMorceau;
 begin
      cJauge.Taquets_Vide;
-     cbMorceau.Items.BeginUpdate;
-     try
-        cbMorceau.Items.Clear;
-        for i:= 0 to hLecture.Morceaux.Count-1
-        do
-          begin
-          M:= hLecture.Morceaux[i];
-          cJauge.Taquets_Ajoute( M.t, M.Titre);
-          cbMorceau.Items.Add( FormatDateTime( 'hh:nn:ss', M.t)+'  '+M.Titre);
-          end;
-     finally
-            cbMorceau.Items.EndUpdate;
-            end;
+     for i:= 0 to hLecture.Morceaux.Count-1
+     do
+       begin
+       M:= hLecture.Morceaux[i];
+       cJauge.Taquets_Ajoute( M.t, M.Titre);
+       end;
+     hLecture.Morceaux.To_Strings( cbMorceau.Items);
      cbMorceau_from_Position;
 end;
 

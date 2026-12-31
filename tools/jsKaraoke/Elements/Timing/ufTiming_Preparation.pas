@@ -34,6 +34,7 @@ uses
     upoolFichier_Audio,
     uhFichier_Audio,
     uhPrise,
+    uhMorceaux,
     ublTexte,
     upoolTexte,
     ublTiming,
@@ -78,11 +79,14 @@ type
   bEnregistrer: TButton;
   bLecture: TButton;
   bOuvrir: TButton;
+  bPrecedent: TButton;
+  bSuivant: TButton;
   bTexte_long: TButton;
   bTick_ici: TButton;
   cbCalage: TCheckBox;
   cbModifier_Liste: TCheckBox;
   cbFichier_Audio: TComboBox;
+  cbMorceau: TComboBox;
   cbSmartphone: TCheckBox;
   dsbTexte: TDockableScrollbox;
   dsbTiming: TDockableScrollbox;
@@ -90,10 +94,12 @@ type
   lAjout: TLabel;
   lCorrection: TLabel;
   lFichier: TLabel;
+  lMorceau: TLabel;
   lPosition: TLabel;
   lTexte_Ajout: TLabel;
   od: TOpenDialog;
   pAjout: TPanel;
+  pMorceau: TPanel;
   pOnde: TPanel;
   pTop: TPanel;
   sbOnde: TScrollBar;
@@ -114,10 +120,13 @@ type
   procedure aTexte_suivantExecute(Sender: TObject);
   procedure aTick_iciExecute(Sender: TObject);
   procedure bOuvrirClick(Sender: TObject);
+  procedure bPrecedentClick(Sender: TObject);
+  procedure bSuivantClick(Sender: TObject);
   procedure bTexte_longClick(Sender: TObject);
   procedure bTick_iciClick(Sender: TObject);
   procedure cbSmartphoneChange(Sender: TObject);
   procedure cbModifier_ListeChange(Sender: TObject);
+  procedure cbMorceauSelect(Sender: TObject);
   procedure dsbTexteSelect(Sender: TObject);
   procedure dsbTimingSelect(Sender: TObject);
   procedure FormClose(Sender: TObject; var CloseAction: TCloseAction);
@@ -208,9 +217,17 @@ type
     Rang_texte_long: Integer;
     procedure Classe_Textes_longs;
     procedure Va_au_Timing( _bl: TblTiming);
+  //Morceaux
+  private
+    hMorceaux: ThMorceaux;
+    Morceaux_Count: Integer; //nombre de timings à la dernière lecture
+    procedure Morceaux_from_pool;
+    procedure cbMorceau_from_Curseur;
+    procedure Va_a_Morceau( _i: Integer);
   //Ajout d'un timing au curseur
   private
     procedure Ajoute_Timing( _Texte_id: Integer; _t: Double);
+    procedure Propose_Texte( _Texte_id: Integer);
     procedure seTexte_id_from_Courant;
     procedure lTexte_Ajout_from_seTexte_id;
   end;
@@ -266,6 +283,8 @@ begin
      dsbTexte.Classe_Elements:= TblTexte;
      hPrise:= ThPrise.Create;
      Touche_enfoncee:= False;
+     hMorceaux:= ThMorceaux.Create;
+     Morceaux_Count:= -1;
 
      hFichier_Audio:= ThFichier_Audio.Create( cbFichier_Audio);
      hFichier_Audio.OnLibere:= @hFichier_AudioLibere;
@@ -277,6 +296,7 @@ begin
      tPosition.Enabled:= False;
      FreeAndNil( hFichier_Audio);
      FreeAndNil( hPrise);
+     FreeAndNil( hMorceaux);
      hAudio.Arrete;
      Annule_Calcul;
      cOnde.Onde:= nil;
@@ -326,14 +346,14 @@ var
 begin
      hFichier_AudioLibere( nil);
      dsbTiming.sl:= poolTiming.slFiltre;
+     Morceaux_from_pool;
      bl:= Fichier_Audio_Courant;
      if nil = bl
      then
          exit;
 
      dsbTexte_Place( iTexte_attendu( cOnde.Curseur));
-     seTexte_id.Value:= bl.Texte_id_debut;
-     lTexte_Ajout_from_seTexte_id;
+     Propose_Texte( bl.Texte_id_debut);
 
      Chemin:= Fichier_Audio_Chemin( bl);
      if (Chemin = hAudio.NomFichier) and Assigned( Onde)
@@ -472,6 +492,77 @@ begin
          fPlay.Show;
 end;
 
+//table des matières, relue sur une copie triée : slFiltre peut être désordonnée
+//après un déplacement de tick
+procedure TfTiming_Preparation.Morceaux_from_pool;
+var
+   i: Integer;
+   sl: TslTiming;
+begin
+     sl:= TslTiming.Create( ClassName+'.Morceaux_from_pool.sl');
+     try
+        for i:= 0 to poolTiming.slFiltre.Count-1
+        do
+          sl.AddObject( poolTiming.slFiltre[i], poolTiming.slFiltre.Objects[i]);
+        poolTiming.TrierListe( sl);
+        hMorceaux.Charge( sl);
+     finally
+            FreeAndNil( sl);
+            end;
+     Morceaux_Count:= poolTiming.slFiltre.Count;
+     hMorceaux.To_Strings( cbMorceau.Items);
+     cbMorceau_from_Curseur;
+end;
+
+procedure TfTiming_Preparation.cbMorceau_from_Curseur;
+var
+   i: Integer;
+   Actif: Boolean;
+begin
+     i:= hMorceaux.Index_from_t( cOnde.Curseur / SecsPerDay);
+     Actif:= i >= 0;
+     cbMorceau .Enabled:= Actif;
+     bPrecedent.Enabled:= Actif;
+     bSuivant  .Enabled:= Actif and (i < hMorceaux.Count-1);
+
+     if cbMorceau.DroppedDown //choix en cours
+     then
+         exit;
+     if cbMorceau.ItemIndex <> i
+     then
+         cbMorceau.ItemIndex:= i;
+end;
+
+//comme un clic sur le titre du morceau dans la liste des timings
+procedure TfTiming_Preparation.Va_a_Morceau( _i: Integer);
+var
+   bl, blPrecedent: TblTiming;
+begin
+     if (_i < 0) or (_i >= hMorceaux.Count)
+     then
+         exit;
+     Timing_from_t( hMorceaux[_i].t * SecsPerDay, bl, blPrecedent);
+     if nil = bl
+     then
+         exit;
+     Va_au_Timing( bl);
+end;
+
+procedure TfTiming_Preparation.cbMorceauSelect(Sender: TObject);
+begin
+     Va_a_Morceau( cbMorceau.ItemIndex);
+end;
+
+procedure TfTiming_Preparation.bPrecedentClick(Sender: TObject);
+begin
+     Va_a_Morceau( hMorceaux.Precedent_from_t( cOnde.Curseur / SecsPerDay));
+end;
+
+procedure TfTiming_Preparation.bSuivantClick(Sender: TObject);
+begin
+     Va_a_Morceau( hMorceaux.Index_from_t( cOnde.Curseur / SecsPerDay)+1);
+end;
+
 procedure TfTiming_Preparation.Charge_Fichier( _NomFichier: String);
 var
    sError: String;
@@ -559,9 +650,17 @@ begin
      poolTiming.TrierFiltre;
      dsbTiming.sl:= poolTiming.slFiltre;
      Textes_longs_Count:= -1; //classement à refaire
+     Morceaux_from_pool;
      blCourant:= nil;         //fPlay sera rafraîchi par Suit_Timing
      Va_au_Timing( bl);
      cOnde.Invalidate;
+     lTexte_Ajout_from_seTexte_id;
+end;
+
+//OnChange n'est pas toujours appelé quand Value est modifiée par programme
+procedure TfTiming_Preparation.Propose_Texte( _Texte_id: Integer);
+begin
+     seTexte_id.Value:= _Texte_id;
      lTexte_Ajout_from_seTexte_id;
 end;
 
@@ -571,7 +670,7 @@ begin
      if nil = blCourant
      then
          exit;
-     seTexte_id.Value:= blCourant.Texte_id + 1;
+     Propose_Texte( blCourant.Texte_id + 1);
 end;
 
 //aperçu du Texte à ajouter, avec les ticks où il est déjà
@@ -649,6 +748,7 @@ end;
 procedure TfTiming_Preparation.lPosition_from_Curseur;
 begin
      lPosition.Caption:= Format_Temps( cOnde.Curseur);
+     cbMorceau_from_Curseur;
 end;
 
 procedure TfTiming_Preparation.tPositionTimer(Sender: TObject);
@@ -664,6 +764,9 @@ begin
      else
          aLecture.Caption:= 'Lecture (Espace)';
      lPosition_from_Curseur;
+     if not hPrise.En_cours and (Morceaux_Count <> poolTiming.slFiltre.Count)
+     then
+         Morceaux_from_pool; //timing supprimé dans la liste
      if not hPrise.En_cours
      then
          Suit_Timing
@@ -721,6 +824,7 @@ end;
 procedure TfTiming_Preparation.cbModifier_ListeChange(Sender: TObject);
 begin
      dsbTiming._LectureSeule:= not cbModifier_Liste.Checked;
+     Morceaux_from_pool; //n° de texte peut-être modifiés
 end;
 
 procedure TfTiming_Preparation.aEnregistrerExecute(Sender: TObject);
@@ -805,6 +909,7 @@ begin
      bTexte_long    .Enabled:= Libre;
      cbCalage       .Enabled:= Libre;
      cbSmartphone   .Enabled:= Libre;
+     pMorceau       .Enabled:= Libre;
      pAjout         .Enabled:= Libre;
      dsbTiming      .Enabled:= Libre;
      cOnde          .Enabled:= Libre;
@@ -829,7 +934,7 @@ begin
      dsbTexte.Get_bl( blTexte);
      if Assigned( blTexte)
      then
-         seTexte_id.Value:= blTexte.id;
+         Propose_Texte( blTexte.id);
 end;
 
 //timing du texte sélectionné. dsbTiming est mise à jour à l'arrêt :
@@ -1111,6 +1216,7 @@ begin
          _t:= 0;
      _bl.t:= _t / SecsPerDay;
      _bl.Save_to_database;
+     Morceaux_from_pool;
      dsbTiming.Invalidate;
      cOnde.Invalidate;
 end;

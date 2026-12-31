@@ -132,11 +132,11 @@ object fTiming_Preparation: TfTiming_Preparation
   end
   object dsbTiming: TDockableScrollbox
     Left = 0
-    Height = 627
-    Top = 73
+    Height = 592
+    Top = 108
     Width = 320
     Align = alLeft
-    ClientHeight = 627
+    ClientHeight = 592
     ClientWidth = 320
     TabOrder = 1
     HauteurLigne = 24
@@ -149,24 +149,24 @@ object fTiming_Preparation: TfTiming_Preparation
   end
   object Splitter1: TSplitter
     Left = 320
-    Height = 627
-    Top = 73
+    Height = 592
+    Top = 108
     Width = 5
   end
   object pOnde: TPanel
     Left = 325
-    Height = 627
-    Top = 73
+    Height = 592
+    Top = 108
     Width = 775
     Align = alClient
     BevelOuter = bvNone
-    ClientHeight = 627
+    ClientHeight = 592
     ClientWidth = 775
     TabOrder = 3
     object dsbTexte: TDockableScrollbox
       Left = 0
       Height = 270
-      Top = 357
+      Top = 322
       Width = 775
       Align = alBottom
       ClientHeight = 270
@@ -184,7 +184,7 @@ object fTiming_Preparation: TfTiming_Preparation
       Cursor = crVSplit
       Left = 0
       Height = 5
-      Top = 352
+      Top = 317
       Width = 775
       Align = alBottom
       ResizeAnchor = akBottom
@@ -192,7 +192,7 @@ object fTiming_Preparation: TfTiming_Preparation
     object sbOnde: TScrollBar
       Left = 0
       Height = 17
-      Top = 335
+      Top = 300
       Width = 775
       Align = alBottom
       LargeChange = 100
@@ -221,10 +221,70 @@ object fTiming_Preparation: TfTiming_Preparation
       Layout = tlCenter
     end
   end
+  object pMorceau: TPanel
+    Left = 0
+    Height = 35
+    Top = 36
+    Width = 1100
+    Align = alTop
+    AutoSize = True
+    BevelOuter = bvNone
+    ClientHeight = 35
+    ClientWidth = 1100
+    TabOrder = 5
+    object lMorceau: TLabel
+      Left = 6
+      Height = 35
+      Top = 0
+      Width = 50
+      Align = alLeft
+      BorderSpacing.Left = 6
+      BorderSpacing.Right = 3
+      Caption = 'Morceau'
+      Layout = tlCenter
+    end
+    object bPrecedent: TButton
+      Left = 62
+      Height = 29
+      Top = 3
+      Width = 78
+      Align = alLeft
+      AutoSize = True
+      BorderSpacing.Around = 3
+      Caption = 'Précédent'
+      TabOrder = 0
+      OnClick = bPrecedentClick
+    end
+    object cbMorceau: TComboBox
+      Left = 146
+      Height = 23
+      Top = 3
+      Width = 873
+      Align = alClient
+      BorderSpacing.Around = 3
+      DropDownCount = 30
+      ItemHeight = 15
+      Style = csDropDownList
+      TabOrder = 1
+      OnSelect = cbMorceauSelect
+    end
+    object bSuivant: TButton
+      Left = 1025
+      Height = 29
+      Top = 3
+      Width = 72
+      Align = alRight
+      AutoSize = True
+      BorderSpacing.Around = 3
+      Caption = 'Suivant'
+      TabOrder = 2
+      OnClick = bSuivantClick
+    end
+  end
   object pAjout: TPanel
     Left = 0
     Height = 37
-    Top = 36
+    Top = 71
     Width = 1100
     Align = alTop
     AutoSize = True
