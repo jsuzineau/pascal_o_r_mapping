@@ -12,7 +12,7 @@ uses
  Interfaces, // this includes the LCL widgetset
  Forms, ufjsKaraoke, ublTexte, upoolTexte, uhfTexte, ufTexte_dsb, udkTexte_edit,
  udkTexte_display, udkTexte_display_1, udkTexte_display_3, ufChargement,
- udkTiming_edit, udkTiming_display, ublTiming, upoolTiming, ufTiming_dsb,
+ udkTiming, udkTiming_Preparation, ublTiming, upoolTiming,
  ufTiming, uhLecture, uhMorceaux, uhPrise,
  ublFichier_Audio, uhfFichier_Audio, upoolFichier_Audio, uhFichier_Audio,
  uMise_a_jour_Base, ufPlay, uOnde, uhAudio, ucOnde, ufTiming_Preparation

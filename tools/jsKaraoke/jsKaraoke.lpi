@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <CONFIG>
   <ProjectOptions>
-    <Version Value="12"/>
+    <Version Value="13"/>
     <General>
       <SessionStorage Value="InProjectDir"/>
       <Title Value="jsKaraoke"/>
@@ -158,13 +158,6 @@
         <ResourceBaseClass Value="Form"/>
       </Unit>
       <Unit>
-        <Filename Value="Elements/Timing/ufTiming_dsb.pas"/>
-        <IsPartOfProject Value="True"/>
-        <ComponentName Value="fTiming_dsb"/>
-        <HasResources Value="True"/>
-        <ResourceBaseClass Value="Form"/>
-      </Unit>
-      <Unit>
         <Filename Value="Elements/Timing/upoolTiming.pas"/>
         <IsPartOfProject Value="True"/>
       </Unit>
@@ -173,16 +166,16 @@
         <IsPartOfProject Value="True"/>
       </Unit>
       <Unit>
-        <Filename Value="Elements/Timing/udkTiming_display.pas"/>
+        <Filename Value="Elements/Timing/udkTiming.pas"/>
         <IsPartOfProject Value="True"/>
-        <ComponentName Value="dkTiming_display"/>
+        <ComponentName Value="dkTiming"/>
         <HasResources Value="True"/>
         <ResourceBaseClass Value="Form"/>
       </Unit>
       <Unit>
-        <Filename Value="Elements/Timing/udkTiming_edit.pas"/>
+        <Filename Value="Elements/Timing/udkTiming_Preparation.pas"/>
         <IsPartOfProject Value="True"/>
-        <ComponentName Value="dkTiming_edit"/>
+        <ComponentName Value="dkTiming_Preparation"/>
         <HasResources Value="True"/>
         <ResourceBaseClass Value="Form"/>
       </Unit>

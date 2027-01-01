@@ -259,7 +259,7 @@ object fTiming_Preparation: TfTiming_Preparation
       Left = 146
       Height = 23
       Top = 3
-      Width = 873
+      Width = 660
       Align = alClient
       BorderSpacing.Around = 3
       DropDownCount = 30
@@ -269,7 +269,7 @@ object fTiming_Preparation: TfTiming_Preparation
       OnSelect = cbMorceauSelect
     end
     object bSuivant: TButton
-      Left = 1025
+      Left = 812
       Height = 29
       Top = 3
       Width = 72
@@ -279,6 +279,39 @@ object fTiming_Preparation: TfTiming_Preparation
       Caption = 'Suivant'
       TabOrder = 2
       OnClick = bSuivantClick
+    end
+    object lLangue: TLabel
+      Left = 896
+      Height = 35
+      Top = 0
+      Width = 48
+      Align = alRight
+      BorderSpacing.Left = 9
+      BorderSpacing.Right = 3
+      Caption = 'Textes en'
+      Layout = tlCenter
+    end
+    object cbLangue: TComboBox
+      Left = 947
+      Height = 29
+      Hint = 'Langue de la liste des textes'
+      Top = 3
+      Width = 150
+      Align = alRight
+      BorderSpacing.Around = 3
+      ItemHeight = 15
+      ItemIndex = 1
+      Items.Strings = (
+        'Cyrillique'
+        'Translitteration'
+        'Francais'
+      )
+      ParentShowHint = False
+      ShowHint = True
+      Style = csDropDownList
+      TabOrder = 3
+      Text = 'Translitteration'
+      OnSelect = cbLangueSelect
     end
   end
   object pAjout: TPanel
@@ -300,7 +333,7 @@ object fTiming_Preparation: TfTiming_Preparation
     object cbModifier_Liste: TCheckBox
       Left = 6
       Height = 25
-      Hint = 'Permet de changer le n° de texte des timings de la liste, ou de les supprimer'
+      Hint = 'Permet de supprimer des timings de la liste'
       Top = 6
       Width = 130
       Caption = 'Modifier la liste'

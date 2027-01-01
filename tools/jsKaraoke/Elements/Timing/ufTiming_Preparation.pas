@@ -41,7 +41,7 @@ uses
     upoolTiming,
     uDockable,
     udkTexte_display_1,
-    udkTiming_display,
+    udkTiming_Preparation,
     uOnde,
     ucOnde,
     uhAudio,
@@ -86,6 +86,7 @@ type
   cbCalage: TCheckBox;
   cbModifier_Liste: TCheckBox;
   cbFichier_Audio: TComboBox;
+  cbLangue: TComboBox;
   cbMorceau: TComboBox;
   cbSmartphone: TCheckBox;
   dsbTexte: TDockableScrollbox;
@@ -94,6 +95,7 @@ type
   lAjout: TLabel;
   lCorrection: TLabel;
   lFichier: TLabel;
+  lLangue: TLabel;
   lMorceau: TLabel;
   lPosition: TLabel;
   lTexte_Ajout: TLabel;
@@ -126,6 +128,7 @@ type
   procedure bTick_iciClick(Sender: TObject);
   procedure cbSmartphoneChange(Sender: TObject);
   procedure cbModifier_ListeChange(Sender: TObject);
+  procedure cbLangueSelect(Sender: TObject);
   procedure cbMorceauSelect(Sender: TObject);
   procedure dsbTexteSelect(Sender: TObject);
   procedure dsbTimingSelect(Sender: TObject);
@@ -190,6 +193,9 @@ type
     procedure Texte_suivant;
   //Raccourcis clavier
   private
+    Quitte_Liste_Count: Integer; //passages de tPosition restants après un choix
+    procedure Choix_fait;
+    procedure Quitte_Liste;
     function Saisie_en_cours: Boolean;
   //Liste des textes
   private
@@ -273,7 +279,7 @@ begin
      cOnde.OnTick_Deplace:= @cOndeTick_Deplace;
      cOnde.OnVue_Change  := @cOndeVue_Change;
 
-     dsbTiming.Classe_dockable:= TdkTiming_display;
+     dsbTiming.Classe_dockable:= TdkTiming_Preparation;
      dsbTiming.Classe_Elements:= TblTiming;
 
      dsbTiming.Caption:= ''; //visible quand la liste est vide
@@ -281,8 +287,10 @@ begin
 
      dsbTexte.Classe_dockable:= TdkTexte_display_1;
      dsbTexte.Classe_Elements:= TblTexte;
+     cbLangue.ItemIndex:= cbLangue.Items.IndexOf( udkTexte_display_1_Field);
      hPrise:= ThPrise.Create;
      Touche_enfoncee:= False;
+     Quitte_Liste_Count:= 0;
      hMorceaux:= ThMorceaux.Create;
      Morceaux_Count:= -1;
 
@@ -337,6 +345,9 @@ begin
      if Visible
      then
          _from_Fichier_Audio;
+     if Active
+     then
+         Choix_fait;
 end;
 
 procedure TfTiming_Preparation._from_Fichier_Audio;
@@ -551,6 +562,7 @@ end;
 procedure TfTiming_Preparation.cbMorceauSelect(Sender: TObject);
 begin
      Va_a_Morceau( cbMorceau.ItemIndex);
+     Choix_fait;
 end;
 
 procedure TfTiming_Preparation.bPrecedentClick(Sender: TObject);
@@ -773,6 +785,7 @@ begin
      else if not hAudio.En_lecture //fin du fichier
      then
          Arrete_Enregistrement;
+     Quitte_Liste;
 end;
 
 //dernier timing dont le tick est atteint, et celui qui le précède
@@ -820,11 +833,10 @@ begin
      seTexte_id_from_Courant;
 end;
 
-//n° de texte et corbeilles de la liste des timings
+//corbeilles de la liste des timings
 procedure TfTiming_Preparation.cbModifier_ListeChange(Sender: TObject);
 begin
      dsbTiming._LectureSeule:= not cbModifier_Liste.Checked;
-     Morceaux_from_pool; //n° de texte peut-être modifiés
 end;
 
 procedure TfTiming_Preparation.aEnregistrerExecute(Sender: TObject);
@@ -1003,6 +1015,24 @@ begin
          Result:= poolTexte.slFiltre.IndexOfObject( poolTexte.Get( blFichier.Texte_id_debut));
 end;
 
+//les lignes ne lisent udkTexte_display_1_Field qu'à leur chargement
+procedure TfTiming_Preparation.cbLangueSelect(Sender: TObject);
+var
+   i: Integer;
+begin
+     udkTexte_display_1_Field:= cbLangue.Text;
+     i:= dsbTexte.Index;
+     try
+        Select_running:= True; //pour désactiver dsbTexteSelect
+        dsbTexte.sl:= nil;
+        dsbTexte.sl:= poolTexte.slFiltre;
+     finally
+            Select_running:= False;
+            end;
+     dsbTexte_Place( i);
+     Choix_fait;
+end;
+
 procedure TfTiming_Preparation.dsbTexte_Place( _i: Integer);
 begin
      if (_i < 0) or (_i >= poolTexte.slFiltre.Count)
@@ -1057,10 +1087,30 @@ end;
 //saisie d'un n° de texte : Entrée et flèches restent à la zone de saisie
 function TfTiming_Preparation.Saisie_en_cours: Boolean;
 begin
-     Result
-     :=
-          seTexte_id.Focused
-       or (cbModifier_Liste.Checked and (Screen.ActiveControl is TCustomEdit));
+     Result:= seTexte_id.Focused;
+end;
+
+//après un choix dans une liste déroulante : sous Linux, Espace la rouvrirait
+//en plus de lancer la lecture. Elle peut reprendre le focus plusieurs fois
+//après s'être refermée, on le lui enlève donc pendant une demi-seconde
+procedure TfTiming_Preparation.Choix_fait;
+begin
+     Quitte_Liste_Count:= 500 div tPosition.Interval;
+end;
+
+procedure TfTiming_Preparation.Quitte_Liste;
+begin
+     if 0 = Quitte_Liste_Count
+     then
+         exit;
+     Dec( Quitte_Liste_Count);
+     if not (ActiveControl is TCustomComboBox)
+     then
+         exit;
+     if TCustomComboBox( ActiveControl).DroppedDown or not bLecture.CanFocus
+     then
+         exit;
+     bLecture.SetFocus;
 end;
 
 //une action désactivée laisse la touche au contrôle qui a le focus

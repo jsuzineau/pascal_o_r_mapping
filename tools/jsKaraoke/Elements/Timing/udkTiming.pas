@@ -1,4 +1,4 @@
-unit udkTiming_display;
+unit udkTiming;
 {                                                                               |
     Author: Jean SUZINEAU <Jean.Suzineau@wanadoo.fr>                            |
             http://www.mars42.com                                               |
@@ -32,22 +32,20 @@ uses
     ublTiming,
     upoolTiming,
 
-    uDockable, ucBatpro_Shape, ucChamp_Label, ucChamp_Edit,
-    ucBatproDateTimePicker, ucChamp_DateTimePicker, ucDockableScrollbox,
-    ucChamp_Lookup_ComboBox, Classes, SysUtils, FileUtil, Forms, Controls,
+    uDockable, ucBatpro_Shape, ucChamp_Label,
+    ucDockableScrollbox, Classes, SysUtils, FileUtil, Forms, Controls,
     Graphics, Dialogs, Buttons, LCLType;
 
 const
-     udkTiming_display_Copy_to_current=0;
+     udkTiming_Copy_to_current=0;
 
 type
 
- { TdkTiming_display }
+ { TdkTiming }
 
- TdkTiming_display
+ TdkTiming
  =
   class(TDockable)
-  ceTexte_id: TChamp_Edit;
   clT: TChamp_Label;
   clTexte: TChamp_Label;
   sbDetruire: TSpeedButton;
@@ -70,41 +68,34 @@ implementation
 
 {$R *.lfm}
 
-{ TdkTiming_display }
+{ TdkTiming }
 
-constructor TdkTiming_display.Create(AOwner: TComponent);
+constructor TdkTiming.Create(AOwner: TComponent);
 begin
      inherited Create(AOwner);
-     ceTexte_id.NumbersOnly:= True; //sinon Espace (lecture) y efface le n° de texte
 end;
 
-destructor TdkTiming_display.Destroy;
+destructor TdkTiming.Destroy;
 begin
      inherited Destroy;
 end;
 
-procedure TdkTiming_display.SetObjet(const Value: TObject);
+procedure TdkTiming.SetObjet(const Value: TObject);
 begin
      inherited SetObjet(Value);
 
      Affecte( blTiming, TblTiming, Value);
 
-     Champs_Affecte( blTiming, [clT, clTexte, ceTexte_id]);
+     Champs_Affecte( blTiming, [clT, clTexte]);
 end;
 
-procedure TdkTiming_display.Traite_LectureSeule( _Valeur: Boolean);
+procedure TdkTiming.Traite_LectureSeule( _Valeur: Boolean);
 begin
      //pas d'inherited : il désactiverait la ligne, qui doit rester cliquable
-     sbDetruire.Visible := not _Valeur;
-     ceTexte_id.ReadOnly:=     _Valeur;
-     if _Valeur
-     then
-         ceTexte_id.Color:= clBtnFace
-     else
-         ceTexte_id.Color:= clDefault;
+     sbDetruire.Visible:= not _Valeur;
 end;
 
-procedure TdkTiming_display.sbDetruireClick(Sender: TObject);
+procedure TdkTiming.sbDetruireClick(Sender: TObject);
 begin
      if IDYES
         <>
@@ -117,14 +108,14 @@ begin
      Do_DockableScrollbox_Suppression;
 end;
 
-procedure TdkTiming_display.DockableKeyDown( Sender: TObject; var Key: Word; Shift: TShiftState);
+procedure TdkTiming.DockableKeyDown( Sender: TObject; var Key: Word; Shift: TShiftState);
 begin
      inherited;
 end;
 
-procedure TdkTiming_display.sbCopy_to_currentClick(Sender: TObject);
+procedure TdkTiming.sbCopy_to_currentClick(Sender: TObject);
 begin
-     Envoie_Message( udkTiming_display_Copy_to_current);
+     Envoie_Message( udkTiming_Copy_to_current);
 end;
 
 end.

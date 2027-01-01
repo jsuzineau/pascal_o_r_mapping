@@ -1,10 +1,10 @@
 object fjsKaraoke: TfjsKaraoke
   Left = 773
-  Height = 210
+  Height = 171
   Top = 425
   Width = 200
   Caption = 'fjsKaraoke'
-  ClientHeight = 210
+  ClientHeight = 171
   ClientWidth = 200
   LCLVersion = '4.0.0.4'
   OnCreate = FormCreate
@@ -30,28 +30,19 @@ object fjsKaraoke: TfjsKaraoke
   object bPlay: TButton
     Left = 35
     Height = 34
-    Top = 166
+    Top = 127
     Width = 130
     Caption = 'Play'
     TabOrder = 2
     OnClick = bPlayClick
   end
-  object bTiming: TButton
+  object bPreparation: TButton
     Left = 35
     Height = 34
     Top = 88
     Width = 130
-    Caption = 'Timing'
-    TabOrder = 3
-    OnClick = bTimingClick
-  end
-  object bPreparation: TButton
-    Left = 35
-    Height = 34
-    Top = 127
-    Width = 130
     Caption = 'Préparation'
-    TabOrder = 4
+    TabOrder = 3
     OnClick = bPreparationClick
   end
   object tShow: TTimer

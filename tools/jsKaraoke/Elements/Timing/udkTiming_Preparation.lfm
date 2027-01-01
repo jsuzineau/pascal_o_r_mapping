@@ -1,43 +1,72 @@
-inherited dkTiming_edit: TdkTiming_edit
+inherited dkTiming_Preparation: TdkTiming_Preparation
   Left = 704
   Height = 45
   Top = 420
-  Width = 393
-  Caption = 'dkTiming_edit'
+  Width = 337
+  Caption = 'dkTiming_Preparation'
   ClientHeight = 45
-  ClientWidth = 393
+  ClientWidth = 337
   inherited sBackground: TShape
-    Height = 45
-    Width = 381
+    Width = 875
+    OnMouseDown = sSelectionMouseDown
   end
   inherited sSelection: TBatpro_Shape
     Height = 45
   end
-  object cet: TChamp_Edit[2]
-    Left = 40
-    Height = 21
-    Top = 4
-    Width = 123
+  object clTexte: TChamp_Label[2]
+    Left = 192
+    Height = 23
+    Top = 2
+    Width = 140
+    Anchors = [akTop, akLeft, akRight]
     AutoSize = False
+    Caption = 'clTexte'
+    Font.Color = clWindowText
+    Font.Height = -19
+    Font.Name = 'Arial'
+    ParentColor = False
+    ParentFont = False
     ParentShowHint = False
     ShowHint = True
-    TabOrder = 0
-    Text = 'cet'
+    WordWrap = True
+    OnClick = FormClick
+    Field = 'Texte'
+  end
+  object clT: TChamp_Label[3]
+    Left = 41
+    Height = 23
+    Top = 2
+    Width = 76
+    Caption = '88:88:88'
+    Font.Color = clWindowText
+    Font.Height = -19
+    Font.Name = 'Arial'
+    ParentColor = False
+    ParentFont = False
+    ParentShowHint = False
+    ShowHint = True
+    OnClick = FormClick
     Field = 't'
   end
-  object ceTexte_id: TChamp_Edit[3]
-    Left = 166
-    Height = 21
-    Top = 4
-    Width = 80
+  object clTexte_id: TChamp_Label[4]
+    Left = 130
+    Height = 23
+    Top = 2
+    Width = 44
+    Alignment = taRightJustify
     AutoSize = False
+    Caption = '8888'
+    Font.Color = clWindowText
+    Font.Height = -19
+    Font.Name = 'Arial'
+    ParentColor = False
+    ParentFont = False
     ParentShowHint = False
     ShowHint = True
-    TabOrder = 1
-    Text = 'ceTexte_id'
+    OnClick = FormClick
     Field = 'Texte_id'
   end
-  object sbDetruire: TSpeedButton[4]
+  object sbDetruire: TSpeedButton[5]
     Left = 16
     Height = 22
     Hint = 'Supprimer'
@@ -68,32 +97,5 @@ inherited dkTiming_edit: TdkTiming_edit
       0000
     }
     OnClick = sbDetruireClick
-  end
-  object sbCopy_to_current: TSpeedButton[5]
-    Left = 370
-    Height = 22
-    Hint = 'Copie vers courant'
-    Top = 3
-    Width = 22
-    Anchors = [akTop, akRight]
-    Caption = '>'
-    OnClick = sbCopy_to_currentClick
-  end
-  object clTexte: TChamp_Label[6]
-    Left = 248
-    Height = 22
-    Top = 2
-    Width = 121
-    Anchors = [akTop, akLeft, akRight]
-    Caption = 'clTexte'
-    Font.Color = clWindowText
-    Font.Height = -19
-    Font.Name = 'Arial'
-    ParentColor = False
-    ParentFont = False
-    ParentShowHint = False
-    ShowHint = True
-    WordWrap = True
-    Field = 'Texte'
   end
 end

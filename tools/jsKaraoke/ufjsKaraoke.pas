@@ -13,7 +13,6 @@ uses
     ufChargement,
     ufTiming,
     ufTiming_Preparation,
-    ufTiming_dsb,
  Classes, SysUtils, Forms, Controls, Graphics, Dialogs, StdCtrls, ExtCtrls;
 
 type
@@ -25,13 +24,11 @@ type
   bPreparation: TButton;
   bTexte: TButton;
   bPlay: TButton;
-  bTiming: TButton;
   tShow: TTimer;
   procedure bChargementClick(Sender: TObject);
   procedure bPlayClick(Sender: TObject);
   procedure bPreparationClick(Sender: TObject);
   procedure bTexteClick(Sender: TObject);
-  procedure bTimingClick(Sender: TObject);
   procedure FormCreate(Sender: TObject);
   procedure FormShow(Sender: TObject);
   procedure tShowTimer(Sender: TObject);
@@ -74,11 +71,6 @@ end;
 procedure TfjsKaraoke.bTexteClick(Sender: TObject);
 begin
      fTexte_dsb.Execute;
-end;
-
-procedure TfjsKaraoke.bTimingClick(Sender: TObject);
-begin
-     fTiming_dsb.Execute;
 end;
 
 procedure TfjsKaraoke.bPlayClick(Sender: TObject);

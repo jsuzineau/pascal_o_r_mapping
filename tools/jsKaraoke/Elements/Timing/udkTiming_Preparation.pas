@@ -1,4 +1,4 @@
-unit udkTiming_edit;
+unit udkTiming_Preparation;
 {                                                                               |
     Author: Jean SUZINEAU <Jean.Suzineau@wanadoo.fr>                            |
             http://www.mars42.com                                               |
@@ -32,27 +32,23 @@ uses
     ublTiming,
     upoolTiming,
 
-    uDockable, ucBatpro_Shape, ucChamp_Label, ucChamp_Edit,
-    ucBatproDateTimePicker, ucChamp_DateTimePicker, ucDockableScrollbox,
-    ucChamp_Lookup_ComboBox,
-    Classes, SysUtils, FileUtil, Forms, Controls, Graphics, Dialogs, Buttons,
-    LCLType;
+    uDockable, ucBatpro_Shape, ucChamp_Label,
+    ucDockableScrollbox, Classes, SysUtils, FileUtil, Forms, Controls,
+    Graphics, Dialogs, Buttons, LCLType;
 
 const
-     udkTiming_edit_Copy_to_current=0;
+     udkTiming_Preparation_Copy_to_current=0;
 
 type
 
- { TdkTiming_edit }
+ { TdkTiming_Preparation }
 
- TdkTiming_edit
+ TdkTiming_Preparation
  =
   class(TDockable)
-  cet: TChamp_Edit;
-  ceTexte_id: TChamp_Edit;
+  clTexte_id: TChamp_Label;
+  clT: TChamp_Label;
   clTexte: TChamp_Label;
-//Pascal_udk_edit_declaration_pas
-  sbCopy_to_current: TSpeedButton;
   sbDetruire: TSpeedButton;
   procedure DockableKeyDown(Sender: TObject; var Key: Word; Shift: TShiftState);
   procedure sbCopy_to_currentClick(Sender: TObject);
@@ -63,6 +59,7 @@ type
    destructor Destroy; override;
  public
   procedure SetObjet(const Value: TObject); override;
+  procedure Traite_LectureSeule( _Valeur: Boolean); override;
  //attributs
  private
    blTiming: TblTiming;
@@ -72,33 +69,34 @@ implementation
 
 {$R *.lfm}
 
-{ TdkTiming_edit }
+{ TdkTiming_Preparation }
 
-constructor TdkTiming_edit.Create(AOwner: TComponent);
+constructor TdkTiming_Preparation.Create(AOwner: TComponent);
 begin
      inherited Create(AOwner);
-     Ajoute_Colonne( cet, 't', 't');
-     Ajoute_Colonne( ceTexte_id, 'idTexte', 'idTexte');
-
-//Details_Pascal_udk_edit_Create_AjouteColonne_pas
 end;
 
-destructor TdkTiming_edit.Destroy;
+destructor TdkTiming_Preparation.Destroy;
 begin
      inherited Destroy;
 end;
 
-procedure TdkTiming_edit.SetObjet(const Value: TObject);
+procedure TdkTiming_Preparation.SetObjet(const Value: TObject);
 begin
      inherited SetObjet(Value);
 
      Affecte( blTiming, TblTiming, Value);
 
-     Champs_Affecte( blTiming,[ cet,ceTexte_id,clTexte]);
-     Champs_Affecte( blTiming,[ {Details_Pascal_udk_edit_component_list_pas}]);
+     Champs_Affecte( blTiming, [clT, clTexte, clTexte_id]);
 end;
 
-procedure TdkTiming_edit.sbDetruireClick(Sender: TObject);
+procedure TdkTiming_Preparation.Traite_LectureSeule( _Valeur: Boolean);
+begin
+     //pas d'inherited : il désactiverait la ligne, qui doit rester cliquable
+     sbDetruire.Visible:= not _Valeur;
+end;
+
+procedure TdkTiming_Preparation.sbDetruireClick(Sender: TObject);
 begin
      if IDYES
         <>
@@ -111,14 +109,14 @@ begin
      Do_DockableScrollbox_Suppression;
 end;
 
-procedure TdkTiming_edit.DockableKeyDown( Sender: TObject; var Key: Word; Shift: TShiftState);
+procedure TdkTiming_Preparation.DockableKeyDown( Sender: TObject; var Key: Word; Shift: TShiftState);
 begin
      inherited;
 end;
 
-procedure TdkTiming_edit.sbCopy_to_currentClick(Sender: TObject);
+procedure TdkTiming_Preparation.sbCopy_to_currentClick(Sender: TObject);
 begin
-     Envoie_Message( udkTiming_edit_Copy_to_current);
+     Envoie_Message( udkTiming_Preparation_Copy_to_current);
 end;
 
 end.
