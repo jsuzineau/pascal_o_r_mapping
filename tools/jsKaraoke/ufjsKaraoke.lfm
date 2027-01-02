@@ -1,7 +1,7 @@
 object fjsKaraoke: TfjsKaraoke
-  Left = 773
+  Left = 460
   Height = 171
-  Top = 425
+  Top = 131
   Width = 200
   Caption = 'fjsKaraoke'
   ClientHeight = 171
@@ -44,6 +44,13 @@ object fjsKaraoke: TfjsKaraoke
     Caption = 'Préparation'
     TabOrder = 3
     OnClick = bPreparationClick
+  end
+  object tPlace: TTimer
+    Enabled = False
+    Interval = 300
+    OnTimer = tPlaceTimer
+    Left = 130
+    Top = 105
   end
   object tShow: TTimer
     Enabled = False

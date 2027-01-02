@@ -1,7 +1,7 @@
 object fTiming: TfTiming
   Left = 572
   Height = 482
-  Top = 395
+  Top = 422
   Width = 770
   Caption = 'Texte'
   ClientHeight = 482
